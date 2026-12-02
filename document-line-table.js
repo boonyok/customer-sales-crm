@@ -3,6 +3,47 @@
   const mounted = new WeakSet();
   const money = value => Number(value).toLocaleString('th-TH', {minimumFractionDigits:2, maximumFractionDigits:2});
   const round = value => Math.round((value + Number.EPSILON) * 100) / 100;
+  const mountConverter = root => {
+    const converter = document.createElement('div');
+    converter.className = 'document-line-converter';
+    converter.setAttribute('role', 'group');
+    converter.setAttribute('aria-label', 'แปลงขนาดเป็นนิ้ว');
+    converter.innerHTML = '<span class="unit-caption">แปลงเป็นนิ้ว</span><input type="text" inputmode="decimal" data-convert-first aria-label="ขนาดด้านที่ 1 เพื่อแปลงเป็นนิ้ว" placeholder="ด้าน 1" autocomplete="off"><span aria-hidden="true">×</span><input type="text" inputmode="decimal" data-convert-second aria-label="ขนาดด้านที่ 2 เพื่อแปลงเป็นนิ้ว (ไม่บังคับ)" placeholder="ด้าน 2" autocomplete="off"><div class="unit-choices" aria-label="หน่วยต้นทาง"><button type="button" data-convert-unit="cm" aria-pressed="true">cm</button><button type="button" data-convert-unit="mm" aria-pressed="false">mm</button></div><output aria-live="polite">— นิ้ว</output><button type="button" data-convert-clear aria-label="ล้างค่าตัวแปลงหน่วย" title="ล้างค่า">ล้าง</button>';
+    const inputs = [...converter.querySelectorAll('input')];
+    const output = converter.querySelector('output');
+    let unit = 'cm';
+    const update = () => {
+      const values = inputs.map(input => input.value.trim());
+      const numbers = values.map(value => Number(value.replace(',', '.')));
+      let result = '— นิ้ว';
+      if (values.some(Boolean)) {
+        if (!values[0] || values.some((value, index) => value && (!Number.isFinite(numbers[index]) || numbers[index] <= 0))) {
+          result = 'กรอกขนาดให้ถูกต้อง';
+        } else {
+          const divisor = unit === 'mm' ? 25 : 2.5;
+          result = numbers.filter((_, index) => values[index]).map(value => Math.round(value / divisor).toLocaleString('th-TH')).join(' × ') + ' นิ้ว';
+        }
+      }
+      if (output.textContent !== result) output.textContent = result;
+    };
+    converter.addEventListener('input', update);
+    converter.addEventListener('keydown', event => {
+      if (event.key === 'Enter') event.preventDefault();
+    });
+    converter.querySelectorAll('[data-convert-unit]').forEach(button => {
+      button.onclick = () => {
+        unit = button.dataset.convertUnit;
+        converter.querySelectorAll('[data-convert-unit]').forEach(choice => choice.setAttribute('aria-pressed', String(choice === button)));
+        update();
+      };
+    });
+    converter.querySelector('[data-convert-clear]').onclick = () => {
+      inputs.forEach(input => { input.value = ''; });
+      update();
+      inputs[0].focus();
+    };
+    root.append(converter);
+  };
   const cell = (name, child) => {
     const element = document.createElement('div');
     element.className = 'document-line-cell document-line-' + name;
@@ -35,6 +76,7 @@
     if (change) product.append(change);
     // New-product controls can also be inserted later by the existing change-product action.
     const specCell = cell('description', spec.closest('label'));
+    mountConverter(specCell);
     if (delivery) {
       for (const node of [...specCell.firstElementChild.childNodes]) {
         if (node.nodeType !== Node.TEXT_NODE || !node.textContent.trim()) continue;

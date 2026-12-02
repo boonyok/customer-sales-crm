@@ -43,6 +43,14 @@
   dialog .document-line-row > .popup-percent-buttons:focus-within { display:flex; }
   dialog .document-line-table .popup-percent-row { justify-content:flex-end; }
   dialog .document-line-hint { display:none; }
+  dialog .document-line-converter { display:flex; align-items:center; flex-wrap:wrap; gap:5px; margin-top:8px; padding:6px; border-radius:6px; background:#edf7fc; color:#52768b; font-size:11px; }
+  dialog .document-line-converter .unit-caption { white-space:nowrap; }
+  dialog .document-line-table .document-line-converter input { flex:0 1 62px; width:62px !important; min-height:30px !important; padding:4px 6px !important; font-size:12px !important; text-align:right; }
+  dialog .document-line-converter .unit-choices { display:flex; gap:2px; }
+  dialog .document-line-converter button { min-height:28px; padding:3px 7px; border:1px solid #c2dce9; border-radius:5px; background:white; color:#366c88; font:inherit; cursor:pointer; }
+  dialog .document-line-converter button[aria-pressed=true] { border-color:#079aca; background:#d9f1ff; color:#08749a; font-weight:600; }
+  dialog .document-line-converter output { flex:1 0 75px; color:#08658a; font-weight:600; font-variant-numeric:tabular-nums; }
+  dialog .document-line-converter [data-convert-clear] { border-color:transparent; background:transparent; padding-inline:3px; }
   @media (max-width:1100px) {
     dialog .document-line-hint { display:block; margin:8px 0; font-size:12px; color:#52768b; }
   }
