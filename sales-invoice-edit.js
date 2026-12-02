@@ -42,11 +42,12 @@
   const special={type:data.specialDiscountType??doc.special_discount_type??'amount',value:data.specialDiscountValue??doc.special_discount_value??0};
   totals(items,vatRate,special);
   const bankAccount=String(data.bankAccount??'').trim();if(bankAccount.length>120||/[\r\n]/.test(bankAccount))throw Error('เลขบัญชีต้องไม่เกิน 120 ตัวอักษรและอยู่ในบรรทัดเดียว');
+  const bankName=String(data.bankName??'').trim(),accountName=String(data.accountName??'').trim();if(bankName.length>120||accountName.length>200||/[\r\n]/.test(bankName+accountName))throw Error('ตรวจชื่อธนาคารและชื่อบัญชี');
   const vatChange={p_with_vat:vatRate>0,p_special_discount_type:special.type,p_special_discount_value:Number(special.value)};
-  return {p_org:doc.organization_id,p_id:doc.id,p_number:doc.document_number,p_expected_updated_at:doc.updated_at,p_customer:data.customerId||null,p_issue:data.issueDate,p_due:data.dueDate,p_terms:data.paymentTerms||'',p_notes:data.notes||'',p_delivery:data.deliveryTerms||'',p_bank_account:bankAccount,...vatChange,p_items:items.map(i=>({...i,quantity:Number(i.quantity),unit_price:Number(i.unit_price),discount_amount:Number(i.discount_amount)}))};
+  return {p_org:doc.organization_id,p_id:doc.id,p_number:doc.document_number,p_expected_updated_at:doc.updated_at,p_customer:data.customerId||null,p_issue:data.issueDate,p_due:data.dueDate,p_terms:data.paymentTerms||'',p_notes:data.notes||'',p_delivery:data.deliveryTerms||'',p_bank_account:bankAccount,p_bank_name:bankName,p_account_name:accountName,...vatChange,p_items:items.map(i=>({...i,quantity:Number(i.quantity),unit_price:Number(i.unit_price),discount_amount:Number(i.discount_amount)}))};
  };
  const save=async(request,p)=>{
-  const endpoint='edit_sales_invoice_account';
+  const endpoint='edit_sales_invoice_payment';
   const result=await request('/rest/v1/rpc/'+endpoint,{method:'POST',body:JSON.stringify(p)});
   if(result?.id!==p.p_id||result.document_number!==(p.p_new_number||p.p_number)||result.updated!==true||!result.updated_at)throw Error('ยังยืนยันผลบันทึกไม่ได้ กรุณาปิดแล้วเปิดเอกสารตรวจสอบก่อนลองใหม่');
   return result;
@@ -86,7 +87,7 @@
    vatMode.value=Number(doc.vat_rate)===0?'withoutVat':'withVat';
    vatField.append(vatLabel,vatMode);
    form.querySelector('.te-grid').append(vatField);
-   const accountLabel=document.createElement('label');accountLabel.className='field';accountLabel.innerHTML='<span>เลขบัญชีรับชำระเงิน</span><input name="bankAccount" type="text" maxlength="120" autocomplete="off" placeholder="กรอกเลขบัญชีรับชำระเงิน"><small>เว้นว่างได้ • แสดงในใบแจ้งหนี้และ PDF</small>';accountLabel.querySelector('input').value=details.bankAccount||'';form.querySelector('.te-grid').append(accountLabel);
+   window.QuotationEditor.mountInvoicePayment(form,details);
    const read=()=>[...lines.children].map(row=>({existing_item_id:row.dataset.existing||null,variant_id:row.dataset.variant||null,new_product:window.QuotationEditor.readNewProduct(row),specification:row.querySelector('[data-spec]').value,quantity:row.querySelector('[data-qty]').value,unit_price:row.querySelector('[data-price]').value,discount_amount:discountAmount(row.querySelector('[data-qty]').value,row.querySelector('[data-price]').value,row.querySelector('[data-discount]').value,row.originalDiscount)}));
    const update=()=>{
     const summary=form.querySelector('[data-total]');

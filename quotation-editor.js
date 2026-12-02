@@ -15,7 +15,14 @@
   const addMonths = (value, months) => { const [y,m,d]=String(value).split('-').map(Number); const date=new Date(Date.UTC(y,m-1,d)); const targetMonth=date.getUTCMonth()+months; date.setUTCDate(1); date.setUTCMonth(targetMonth); const last=new Date(Date.UTC(date.getUTCFullYear(),date.getUTCMonth()+1,0)).getUTCDate(); date.setUTCDate(Math.min(d,last)); return date.toISOString().slice(0,10); };
   const paymentWithDueDate = (terms, value) => { const text=String(terms??'').trim(); const match=text.match(/(?:เครดิต\s*)?(\d+)\s*(?:วัน|days?)/i); if(!match||!/^[0-9]{4}-[0-9]{2}-[0-9]{2}$/.test(value||'')) return text; const date=new Date(`${value}T00:00:00Z`); date.setUTCDate(date.getUTCDate()+Number(match[1])); return `${text} (ครบกำหนด ${date.toISOString().slice(0,10)})`; };
   const numberExample = date => `QT${String(Number(date.slice(0,4))+543).slice(-2)}-00001`;
-  const encode = ({paymentTerms='',deliveryTerms='',notes='',rates=[],bankAccount}) => prefix + JSON.stringify({paymentTerms,deliveryTerms,notes,rates,...(typeof bankAccount==='string'?{bankAccount:bankAccount.trim()}:{})});
+  const encode = ({paymentTerms='',deliveryTerms='',notes='',rates=[],bankAccount,bankName,accountName}) => prefix + JSON.stringify({paymentTerms,deliveryTerms,notes,rates,...Object.fromEntries(Object.entries({bankAccount,bankName,accountName}).filter(([,v])=>typeof v==='string').map(([k,v])=>[k,v.trim()]))});
+  const mountInvoicePayment = (root,initial={}) => {
+    const section=document.createElement('section');section.className='document-form-section invoice-payment-section';
+    section.innerHTML='<style>.invoice-payment-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}.invoice-payment-grid input{width:100%;padding:12px;border:1px solid #bfdcef;border-radius:7px;font:inherit;box-sizing:border-box}@media(max-width:700px){.invoice-payment-grid{grid-template-columns:1fr}}</style><h3>ช่องทางการชำระเงิน</h3><div class="invoice-payment-grid"><label class="field"><span>ธนาคาร</span><input name="bankName" type="text" maxlength="120" autocomplete="off" placeholder="ชื่อธนาคาร"></label><label class="field"><span>เลขที่บัญชี</span><input name="bankAccount" type="text" maxlength="120" autocomplete="off" placeholder="เลขที่บัญชี"></label><label class="field"><span>ชื่อบัญชี</span><input name="accountName" type="text" maxlength="200" autocomplete="off" placeholder="ชื่อเจ้าของบัญชี"></label></div>';
+    for(const name of ['bankName','bankAccount','accountName'])section.querySelector('[name='+name+']').value=initial[name]||'';
+    const anchor=root.querySelector('.document-items-section')||root.querySelector('h3');
+    anchor.before(section);
+  };
   const decode = value => {
     const raw = String(value ?? '');
     if (raw.startsWith(prefix)) try {
@@ -165,5 +172,5 @@
     customerSelect.onchange();if(cash)root.querySelector('[name=issueDate]').value=issueDate();else{const date=root.querySelector('[name=expires]'),months=root.querySelector('[name=validityMonths]');date.value=addMonths(issueDate(),1);months.onchange=()=>{date.value=addMonths(issueDate(),Number(months.value));};}add();
     return {read, selectedVatRate, readSpecialDiscount};
   };
-  window.QuotationEditor={validateNewProduct,readNewProduct,mountNewProduct,specialDiscount,mountSpecialDiscount,encode,decode,calculate,rateFor,persist,mount,issueDate,numberExample,addMonths,paymentWithDueDate,paymentOptions};
+  window.QuotationEditor={validateNewProduct,readNewProduct,mountNewProduct,specialDiscount,mountSpecialDiscount,encode,decode,mountInvoicePayment,calculate,rateFor,persist,mount,issueDate,numberExample,addMonths,paymentWithDueDate,paymentOptions};
 })();

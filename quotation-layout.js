@@ -197,8 +197,9 @@
       y+=bottomHeight+50;
     }
     const extraNote=String(details.notes||'').trim();
-    const accountLine=salesInvoice&&String(details.bankAccount||'').trim()?'เลขบัญชีรับชำระ: '+String(details.bankAccount).trim():'';
-    const noteText=billing?'':salesInvoice?[accountLine,extraNote].filter(Boolean).join('\n'):cash||taxInvoice?extraNote:[...quotationRemarks,...(extraNote?[extraNote]:[])].join('\n');
+    const noteText=billing?'':cash||taxInvoice||salesInvoice?extraNote:[...quotationRemarks,...(extraNote?[extraNote]:[])].join('\n');
+    const invoicePaymentRows=salesInvoice?[['ธนาคาร',details.bankName],['เลขที่บัญชี',details.bankAccount],['ชื่อบัญชี',details.accountName]].map(([label,value])=>({label,lines:wrap(String(value||'').trim()||'–',410,18,true,measure)})):[];
+    const invoicePaymentHeight=70+invoicePaymentRows.reduce((height,row)=>height+row.lines.length*26+8,0);
     const cashPaymentLines=cash?['ชื่อบัญชี  นางสาวเบญจมาศ สุภาษี','ธนาคารกสิกรไทย  เลขที่ 014-8-15927-0','ธนาคารกรุงเทพ  เลขที่ 030-7-231852','ธนาคารเกียรตินาคิน  เลขที่ 208-4-77636-5']:[];
     const withoutVat = ['quotation','invoice'].includes(doc.kind) && doc.vat_rate != null && Number(doc.vat_rate) === 0;
     const amounts = billing ? [] : [
@@ -215,8 +216,8 @@
     ];
     if(!billing){
       let notes=noteText?wrap(noteText,590,16,false,measure):[],continued=false;
-      const standardLines=cash||taxInvoice?[]:productionStandards.flatMap(value=>wrap(value,590,16,false,measure));
-      const fixedLeftHeight=cash?224+(notes.length?12:0):taxInvoice?225:39+18+39+standardLines.length*25;
+      const standardLines=cash||taxInvoice||salesInvoice?[]:productionStandards.flatMap(value=>wrap(value,590,16,false,measure));
+      const fixedLeftHeight=salesInvoice?invoicePaymentHeight+(notes.length?18:0):cash?224+(notes.length?12:0):taxInvoice?225:39+18+39+standardLines.length*25;
       while(true){
         const finalCapacity=Math.floor((1630-y-28-161-fixedLeftHeight)/25);
         if(finalCapacity>=notes.length)break;
@@ -224,15 +225,21 @@
         const pageCapacity=Math.floor((1600-y-39)/25);
         if(pageCapacity<1){start();y+=20;continue;}
         const part=notes.splice(0,pageCapacity);
-        if(!cash||part.length)text('หมายเหตุ / REMARKS'+(continued?' (ต่อ)':''),L,y+7,17,true,'left',INK);
+        if(!salesInvoice&&(!cash||part.length))text('หมายเหตุ / REMARKS'+(continued?' (ต่อ)':''),L,y+7,17,true,'left',INK);
         part.forEach((value,i)=>text(value,L,y+39+i*25,16));
         continued=true;start();y+=20;
       }
       const sectionY=y;
-      if(!cash||notes.length)text('หมายเหตุ / REMARKS'+(continued?' (ต่อ)':''),L,sectionY+7,17,true,'left',INK);
-      notes.forEach((value,i)=>text(value,L,sectionY+39+i*25,16));
+      if(!salesInvoice&&(!cash||notes.length))text('หมายเหตุ / REMARKS'+(continued?' (ต่อ)':''),L,sectionY+7,17,true,'left',INK);
+      notes.forEach((value,i)=>text(value,L,sectionY+(salesInvoice?invoicePaymentHeight+18:39)+i*25,16));
       const productionY=sectionY+39+notes.length*25+18;
-      if(!cash&&!taxInvoice){text('มาตรฐานการผลิตของโรงงาน',L,productionY+7,17,true,'left',INK);standardLines.forEach((value,i)=>text(value,L,productionY+39+i*25,16));}
+      if(!cash&&!taxInvoice&&!salesInvoice){text('มาตรฐานการผลิตของโรงงาน',L,productionY+7,17,true,'left',INK);standardLines.forEach((value,i)=>text(value,L,productionY+39+i*25,16));}
+      if(salesInvoice){
+        rect(L,sectionY,590,invoicePaymentHeight,'#f3f7f6','#cbdedb');line(L,sectionY,L,sectionY+invoicePaymentHeight,INK,5);
+        text('ช่องทางการชำระเงิน',L+20,sectionY+20,21,true,'left',INK);
+        let paymentRowY=sectionY+62;
+        invoicePaymentRows.forEach(row=>{text(row.label,L+20,paymentRowY,16,false,'left',MUTED);row.lines.forEach((value,i)=>text(value,L+150,paymentRowY+i*26,18,true));paymentRowY+=row.lines.length*26+8;});
+      }
       const paymentY=sectionY+39+notes.length*25+(notes.length?12:0);
       if(cash){
         const cardY=paymentY,cardHeight=185;
@@ -245,7 +252,7 @@
           if(i)text('เลขที่ '+parts[1],L+230,cardY+56+i*28,18,false,'left','#29384a');
         });
       }
-      const leftHeight=cash?39+notes.length*25+(notes.length?12:0)+185:taxInvoice?39+notes.length*25:productionY-sectionY+39+standardLines.length*25;
+      const leftHeight=salesInvoice?invoicePaymentHeight+(notes.length?18+notes.length*25:0):cash?39+notes.length*25+(notes.length?12:0)+185:taxInvoice?39+notes.length*25:productionY-sectionY+39+standardLines.length*25;
       const amountHeight=Math.max(amounts.length*45,leftHeight),amountRowHeight=amountHeight/amounts.length;
       amounts.forEach(([label,value],i)=>{const yy=sectionY+i*amountRowHeight,last=i===amounts.length-1,labelY=yy+(amountRowHeight-18)/2,valueY=yy+(amountRowHeight-19)/2;rect(713,yy,444,amountRowHeight,last?INK:'#ffffff');text(label,733,labelY,18,last,'left',last?'#ffffff':INK);text(money(value),1137,valueY,19,true,'right',last?'#ffffff':INK);});
       y=sectionY+amountHeight+28;

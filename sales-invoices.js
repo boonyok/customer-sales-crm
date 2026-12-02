@@ -34,7 +34,7 @@
    const catalog=await active.catalog();if(!dialog.isConnected)return;if(ctx!==active)throw Error('องค์กรเปลี่ยนแล้ว กรุณาเปิดเอกสารใหม่');
    const form=dialog.querySelector('form'),editor=window.QuotationEditor.mount(form,catalog.customers,catalog.products,{kind:'invoice',vatRate:active.vatRate,productLookup:catalog.lookupProducts});
    form.querySelector('[name=notes]').maxLength=4000;
-   const accountLabel=document.createElement('label');accountLabel.className='field';accountLabel.innerHTML='<span>เลขบัญชีรับชำระเงิน</span><input name="bankAccount" type="text" maxlength="120" autocomplete="off" placeholder="กรอกเลขบัญชีรับชำระเงิน"><small>เว้นว่างได้ • แสดงในใบแจ้งหนี้และ PDF</small>';form.querySelector('.qe-grid').append(accountLabel);
+   window.QuotationEditor.mountInvoicePayment(form);
    form.querySelector('[name=validityMonths]').closest('label').remove();
    const due=form.querySelector('[name=expires]');due.name='dueDate';due.closest('label').querySelector('span').textContent='กำหนดชำระเงิน';
    const issueLabel=document.createElement('label');issueLabel.className='field';issueLabel.innerHTML='<span>วันที่เอกสาร</span><input name="issueDate" type="date" required min="2000-01-01" max="2199-12-31">';issueLabel.querySelector('input').value=window.QuotationEditor.issueDate();due.closest('label').before(issueLabel);
@@ -52,7 +52,7 @@
      if(!data.issueDate||!data.dueDate||data.dueDate<data.issueDate)throw Error('กำหนดชำระต้องไม่ก่อนวันที่เอกสาร');
      const rows=editor.read();if(rows.length>200)throw Error('ระบุสินค้าไม่เกิน 200 รายการ');
      const {items,...totals}=window.QuotationEditor.calculate(rows,catalog.products,editor.selectedVatRate(),editor.readSpecialDiscount());
-     const notes=window.QuotationEditor.encode({paymentTerms:data.paymentTerms,deliveryTerms:data.deliveryTerms,notes:data.notes,bankAccount:data.bankAccount,rates:rows.map(r=>Number(r.discountRate))});
+     const notes=window.QuotationEditor.encode({paymentTerms:data.paymentTerms,deliveryTerms:data.deliveryTerms,notes:data.notes,bankAccount:data.bankAccount,bankName:data.bankName,accountName:data.accountName,rates:rows.map(r=>Number(r.discountRate))});
      const key=JSON.stringify([active.org,data,items,totals]);if(pending&&pending.key!==key)throw Error('การบันทึกก่อนหน้ายังยืนยันไม่ได้ กรุณาบันทึกข้อมูลเดิมอีกครั้งเพื่อตรวจผล');
      if(!pending){const id=crypto.randomUUID();pending={key,id,manualDocumentNumber:window.DocumentNumber.read(form),document:{id,organization_id:active.org,kind:'invoice',document_number:'',status:'draft',customer_id:customer.id,customer_name_snapshot:customer.name,customer_tax_id_snapshot:customer.taxId==='-'?null:customer.taxId,customer_address_snapshot:customer.address||null,issue_date:data.issueDate,due_date:data.dueDate,notes,...totals},items};}
      busy=true;const fields=[...form.querySelectorAll('button,input,select,textarea')];fields.forEach(f=>f.disabled=true);
