@@ -130,6 +130,7 @@
     const container=root.querySelector('.qe-items');
     const defaultRate=()=>{const value=Number(customers.find(c=>c.id===root.querySelector('[name=customerId]').value)?.defaultDiscount??0);return Number.isFinite(value)&&value>=0&&value<=100?value:0;};
     const discountNotice=document.createElement('p');discountNotice.setAttribute('role','status');container.before(discountNotice);
+    window.DocumentLineTable?.mount(container);
     const read=()=>[...container.children].map(row=>({variantId:row.querySelector('[data-variant]').value,newProduct:readNewProduct(row),specification:row.querySelector('[data-spec]').value,quantity:row.querySelector('[data-qty]').value,unitPrice:row.querySelector('[data-price]').value,discountRate:row.querySelector('[data-discount]').value}));
     const update=()=>{
       [...container.children].forEach((row,i)=>row.querySelector('strong').textContent=`รายการที่ ${i+1}`);
