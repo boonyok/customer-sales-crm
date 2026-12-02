@@ -15,7 +15,7 @@
   const addMonths = (value, months) => { const [y,m,d]=String(value).split('-').map(Number); const date=new Date(Date.UTC(y,m-1,d)); const targetMonth=date.getUTCMonth()+months; date.setUTCDate(1); date.setUTCMonth(targetMonth); const last=new Date(Date.UTC(date.getUTCFullYear(),date.getUTCMonth()+1,0)).getUTCDate(); date.setUTCDate(Math.min(d,last)); return date.toISOString().slice(0,10); };
   const paymentWithDueDate = (terms, value) => { const text=String(terms??'').trim(); const match=text.match(/(?:เครดิต\s*)?(\d+)\s*(?:วัน|days?)/i); if(!match||!/^[0-9]{4}-[0-9]{2}-[0-9]{2}$/.test(value||'')) return text; const date=new Date(`${value}T00:00:00Z`); date.setUTCDate(date.getUTCDate()+Number(match[1])); return `${text} (ครบกำหนด ${date.toISOString().slice(0,10)})`; };
   const numberExample = date => `QT${String(Number(date.slice(0,4))+543).slice(-2)}-00001`;
-  const encode = ({paymentTerms='',deliveryTerms='',notes='',rates=[]}) => prefix + JSON.stringify({paymentTerms,deliveryTerms,notes,rates});
+  const encode = ({paymentTerms='',deliveryTerms='',notes='',rates=[],bankAccount}) => prefix + JSON.stringify({paymentTerms,deliveryTerms,notes,rates,...(typeof bankAccount==='string'?{bankAccount:bankAccount.trim()}:{})});
   const decode = value => {
     const raw = String(value ?? '');
     if (raw.startsWith(prefix)) try {

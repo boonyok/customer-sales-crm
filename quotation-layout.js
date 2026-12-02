@@ -197,7 +197,8 @@
       y+=bottomHeight+50;
     }
     const extraNote=String(details.notes||'').trim();
-    const noteText=billing?'':cash||taxInvoice||salesInvoice?extraNote:[...quotationRemarks,...(extraNote?[extraNote]:[])].join('\n');
+    const accountLine=salesInvoice&&String(details.bankAccount||'').trim()?'เลขบัญชีรับชำระ: '+String(details.bankAccount).trim():'';
+    const noteText=billing?'':salesInvoice?[accountLine,extraNote].filter(Boolean).join('\n'):cash||taxInvoice?extraNote:[...quotationRemarks,...(extraNote?[extraNote]:[])].join('\n');
     const cashPaymentLines=cash?['ชื่อบัญชี  นางสาวเบญจมาศ สุภาษี','ธนาคารกสิกรไทย  เลขที่ 014-8-15927-0','ธนาคารกรุงเทพ  เลขที่ 030-7-231852','ธนาคารเกียรตินาคิน  เลขที่ 208-4-77636-5']:[];
     const withoutVat = ['quotation','invoice'].includes(doc.kind) && doc.vat_rate != null && Number(doc.vat_rate) === 0;
     const amounts = billing ? [] : [
