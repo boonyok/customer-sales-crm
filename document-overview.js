@@ -1,5 +1,5 @@
 (() => {
-  const ids=['quotations','tax-invoices','tax-invoice-control','delivery-notes','invoices','billing','cash-bills'];
+  const ids=['sales-invoices','quotations','tax-invoices','tax-invoice-control','delivery-notes','invoices','billing','cash-bills'];
   let queued=false;
   const nf=new Intl.NumberFormat('th-TH');
   const money=new Intl.NumberFormat('th-TH',{minimumFractionDigits:2,maximumFractionDigits:2});

@@ -5,7 +5,7 @@ window.buildSalesPDF = async (company, doc, items) => {
   let canvas, ctx, y, companyLogo;
   const width = 1240, height = 1754, margin = 90;
   const money = value => Number(value || 0).toLocaleString('th-TH', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-  const titles = { quotation: 'ใบเสนอราคา', billing_note: 'ใบวางบิล', tax_invoice: 'ใบกำกับภาษี / ใบเสร็จรับเงิน', cash_bill: 'บิลเงินสด' };
+  const titles = { invoice:'ใบแจ้งหนี้', quotation: 'ใบเสนอราคา', billing_note: 'ใบวางบิล', tax_invoice: 'ใบกำกับภาษี / ใบเสร็จรับเงิน', cash_bill: 'บิลเงินสด' };
   const newPage = () => {
     canvas = document.createElement('canvas'); canvas.width = width; canvas.height = height;
     ctx = canvas.getContext('2d'); ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, width, height);
@@ -29,7 +29,7 @@ window.buildSalesPDF = async (company, doc, items) => {
     }
   };
   const rule = () => { ctx.strokeStyle = '#cbd2db'; ctx.beginPath(); ctx.moveTo(margin, y); ctx.lineTo(width-margin, y); ctx.stroke(); y += 20; };
-  const documentLayout=doc.kind==='quotation'?window.QuotationLayout:doc.kind==='billing_note'?window.BillingLayout:doc.kind==='cash_bill'?window.CashBillLayout:doc.kind==='tax_invoice'?window.TaxInvoiceLayout:null;
+  const documentLayout=doc.kind==='invoice'?window.SalesInvoiceLayout:doc.kind==='quotation'?window.QuotationLayout:doc.kind==='billing_note'?window.BillingLayout:doc.kind==='cash_bill'?window.CashBillLayout:doc.kind==='tax_invoice'?window.TaxInvoiceLayout:null;
   if(documentLayout){
     const layout=await documentLayout.prepare(company,doc,items);
     pages.push(...documentLayout.draw(layout,()=>document.createElement('canvas')));

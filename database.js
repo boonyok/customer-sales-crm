@@ -331,11 +331,13 @@ document.querySelector('#invoices').innerHTML = `<div class="page-toolbar"><h2>�
     window.TaxInvoiceEdit?.configure(request,orgId,documentEditorCatalog,refreshTaxInvoiceViews);
     window.CashBillEdit?.configure(request,orgId,documentEditorCatalog,async()=>{await syncCashBills();});
     window.BillingEdit?.configure(request,orgId,refreshTaxInvoiceViews);
+    window.SalesInvoices?.configure({request,org:orgId,catalog:documentEditorCatalog,user:session.user.id,vatRate:7});
     window.QuotationEdit?.configure(request,orgId,documentEditorCatalog,async()=>{catalogService.clear();await syncQuotations();state.quotations.forEach(quote=>{quote.taxInvoiceNumber=quotationTaxInvoices.get(quote.id)?.document_number||null;if(quote.statusCode==='approved')quote.status=quote.taxInvoiceNumber?'ออกใบกำกับภาษีแล้ว':'รอออกใบกำกับภาษี';});save();render();renderDocumentActions();addPrintButtons();});
     window.CustomerEdit?.configure(request,orgId,async()=>{await syncCustomers();save();render();document.querySelector('#customer-search').dispatchEvent(new Event('input'));});
     window.CustomerDelete?.configure(request,orgId,async()=>{await syncCustomers();save();render();document.querySelector('#customer-search').dispatchEvent(new Event('input'));});
     window.DocumentDelete?.configure(request,orgId,async kind=>{
-      if(kind==='cash_bill')await syncCashBills();
+      if(kind==='invoice')await window.SalesInvoices?.load();
+      else if(kind==='cash_bill')await syncCashBills();
       else if(kind==='delivery_note'){
         quotationDeliveryNotes=await window.QuotationDelivery.loadLinked(request,orgId);
         await window.DeliveryNotes.load(request,orgId);
@@ -350,6 +352,7 @@ document.querySelector('#invoices').innerHTML = `<div class="page-toolbar"><h2>�
     await Promise.all([syncCustomers(), syncQuotations(), syncBillingNotes(), syncCompanyProfile(),
       window.QuotationDelivery.loadLinked(request, orgId).then(links => { quotationDeliveryNotes = links; })]);
     await syncCashBills();
+    await window.SalesInvoices?.load();
     state.quotations.forEach(quote => {
       quote.taxInvoiceNumber = quotationTaxInvoices.get(quote.id)?.document_number || null;
       if (quote.statusCode === 'approved') quote.status = quote.taxInvoiceNumber ? 'ออกใบกำกับภาษีแล้ว' : 'รอออกใบกำกับภาษี';
@@ -640,7 +643,7 @@ document.querySelector('#invoices').innerHTML = `<div class="page-toolbar"><h2>�
     const e = escapePrint;
     const money = (value) => Number(value || 0).toLocaleString('th-TH', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
     const date = (value) => value ? new Date(`${value}T00:00:00`).toLocaleDateString('th-TH') : '-';
-    const title = { quotation: 'ใบเสนอราคา', billing_note: 'ใบวางบิล', tax_invoice: 'ใบกำกับภาษี / ใบเสร็จรับเงิน', cash_bill: 'บิลเงินสด' }[doc.kind] || 'เอกสาร';
+    const title = { quotation: 'ใบเสนอราคา', invoice:'ใบแจ้งหนี้', billing_note: 'ใบวางบิล', tax_invoice: 'ใบกำกับภาษี / ใบเสร็จรับเงิน', cash_bill: 'บิลเงินสด' }[doc.kind] || 'เอกสาร';
     const previousPreview=document.querySelector('#document-preview');
     const preview = document.createElement('section');
     preview.id = 'document-preview';
@@ -669,7 +672,7 @@ document.querySelector('#invoices').innerHTML = `<div class="page-toolbar"><h2>�
     <table><thead><tr><th style="width:7%">ลำดับ</th><th style="width:39%">สินค้า / ขนาด</th><th style="width:14%">จำนวน</th><th class="number" style="width:20%">ราคาต่อหน่วย</th><th class="number" style="width:20%">รวม</th></tr></thead><tbody>${items.map((item, index) => `<tr><td>${index + 1}</td><td class="item-description">${e([item.product_name_snapshot,item.specification_snapshot].filter(value => value != null && String(value).trim()).join(' '))}</td><td>${e(item.quantity)} ${e(item.unit_snapshot)}</td><td class="number">${money(item.unit_price)}</td><td class="number">${money(item.line_total)}</td></tr>`).join('')}</tbody></table>
     <div class="totals"><p><span>รวมก่อนส่วนลด</span><span>${money(doc.subtotal)}</span></p><p><span>ส่วนลด</span><span>${money(doc.discount_amount)}</span></p><p><span>มูลค่าก่อน VAT</span><span>${money(doc.taxable_amount)}</span></p><p><span>VAT ${e(doc.vat_rate)}%</span><span>${money(doc.vat_amount)}</span></p><p><strong>ยอดสุทธิ (บาท)</strong><strong>${money(doc.grand_total)}</strong></p></div>
     <div class="signatures"><p>ผู้จัดทำ / ผู้รับเงิน<br><br>วันที่ __________________</p><p>ลูกค้า / ผู้รับเอกสาร<br><br>วันที่ __________________</p></div></article>`;
-    const documentLayout = doc.kind === 'quotation' ? window.QuotationLayout : doc.kind === 'billing_note' ? window.BillingLayout : doc.kind === 'cash_bill' ? window.CashBillLayout : doc.kind === 'tax_invoice' ? window.TaxInvoiceLayout : null;
+    const documentLayout = doc.kind === 'invoice' ? window.SalesInvoiceLayout : doc.kind === 'quotation' ? window.QuotationLayout : doc.kind === 'billing_note' ? window.BillingLayout : doc.kind === 'cash_bill' ? window.CashBillLayout : doc.kind === 'tax_invoice' ? window.TaxInvoiceLayout : null;
     if (documentLayout) {
       const layout = await documentLayout.prepare(company, doc, items);
       preview.querySelector('.paper').remove();
@@ -679,6 +682,7 @@ document.querySelector('#invoices').innerHTML = `<div class="page-toolbar"><h2>�
     if(previousPreview){previousPreview.dispatchEvent(new Event('pdf-close'));previousPreview.remove();}
     document.body.append(preview);
     window.DocumentSignatures.mount(preview.querySelector('.print-tools'),{org:orgId,doc,onApply:values=>previewDocument(number,values)});
+    window.DocumentActionToolbar?.mount(preview,{kind:doc.kind,number:doc.document_number,toolbar:preview.querySelector('.print-tools'),close:()=>preview.querySelector('[data-print-close]')?.click()});
     if (doc.kind === 'tax_invoice' && window.ContinuousForm) {
       const formButton = document.createElement('button'); formButton.type = 'button';
       formButton.textContent = 'พิมพ์ลงฟอร์มต่อเนื่อง (Letter)';
@@ -714,6 +718,7 @@ document.querySelector('#invoices').innerHTML = `<div class="page-toolbar"><h2>�
     preview.querySelector('[data-print-now]').onclick = () => { document.title = doc.document_number; window.print(); };
     preview.querySelector('[data-print-now]').focus();
   };
+  window.SalesDocumentPreview = number => previewDocument(number);
   window.TaxDocumentOutput = async (number, mode) => {
     await previewDocument(number);
     const preview = document.querySelector('#document-preview');

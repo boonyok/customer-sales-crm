@@ -1,6 +1,6 @@
 (() => {
-  const pages={'invoices':'billing_note','cash-bills':'cash_bill','delivery-notes':'delivery_note','tax-invoices':'tax_invoice'};
-  const names={billing_note:'ใบวางบิล',cash_bill:'บิลเงินสด',delivery_note:'ใบส่งของ',tax_invoice:'ใบกำกับภาษี'};
+  const pages={'sales-invoices':'invoice','invoices':'billing_note','cash-bills':'cash_bill','delivery-notes':'delivery_note','tax-invoices':'tax_invoice'};
+  const names={invoice:'ใบแจ้งหนี้',billing_note:'ใบวางบิล',cash_bill:'บิลเงินสด',delivery_note:'ใบส่งของ',tax_invoice:'ใบกำกับภาษี'};
   let api,organizationId,refresh;
   const pending=new Set();
   const remove=async(request,org,kind,number)=>{

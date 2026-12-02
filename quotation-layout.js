@@ -40,7 +40,8 @@
     const billing=doc.kind==='billing_note',cash=doc.kind==='cash_bill',taxInvoice=doc.kind==='tax_invoice';
     if(cash){const net=Math.round((Number(doc.subtotal)-Number(doc.discount_amount||0))*100)/100;doc={...doc,vat_rate:0,vat_amount:0,taxable_amount:net,grand_total:net};}
     const INK=billing?'#65516f':'#245b57',LINE=billing?'#d8cedd':'#c5d6d3',MUTED=billing?'#776b7f':'#526d69',HEADER=billing?'#f3eef5':'#edf5f3';
-    const title=billing?'ใบวางบิล':cash?'บิลเงินสด':taxInvoice?'ใบกำกับภาษี':'ใบเสนอราคา',english=billing?'BILLING NOTE':cash?'CASH BILL':taxInvoice?'TAX INVOICE':'QUOTATION';
+    const salesInvoice=doc.kind==='invoice';
+    const title=salesInvoice?'ใบแจ้งหนี้':billing?'ใบวางบิล':cash?'บิลเงินสด':taxInvoice?'ใบกำกับภาษี':'ใบเสนอราคา',english=salesInvoice?'INVOICE':billing?'BILLING NOTE':cash?'CASH BILL':taxInvoice?'TAX INVOICE':'QUOTATION';
     if(billing&&items.some(item=>item.kind!=='tax_invoice'||!item.document_number||item.grand_total==null||!Number.isFinite(Number(item.grand_total))||Number(item.grand_total)<0))throw Error('รายการใบวางบิลต้องเชื่อมกับใบกำกับภาษีที่ออกแล้ว');
     const billingTotal=billing?items.reduce((sum,item)=>sum+Math.round(Number(item.grand_total)*100),0)/100:0;
     const details=window.QuotationEditor?.decode(doc.notes)||{paymentTerms:'',deliveryTerms:'',notes:doc.notes||'',rates:[]};
@@ -123,7 +124,7 @@
       if(taxInvoice)tax.push(...wrap(window.OfficeBranch.label(doc.customer_office_snapshot,doc.customer_office_name_snapshot),595,16,false,measure));
       const cashDue=billingDueDate(doc.issue_date,details.paymentTerms)||doc.issue_date;
       const detailRows=(billing?[['เอกสารที่นำมาวางบิล',items.length+' ใบกำกับภาษี'],['ครบกำหนดชำระ', 'ตามวันที่ในแต่ละรายการ'],['เงื่อนไขชำระเงิน / เครดิต',details.paymentTerms||'-']]:cash?[['เลขที่เอกสาร',doc.document_number||'ตัวอย่าง'],['วันที่',date(doc.issue_date)],['วันที่ครบกำหนดชำระเงิน',date(cashDue)],['เงื่อนไขชำระเงิน',details.paymentTerms||'เงินสด']]:[['เลขที่เอกสาร',doc.document_number||'ตัวอย่าง'],['วันที่',date(doc.issue_date)],['เงื่อนไขการชำระเงิน',details.paymentTerms||'-'],['กำหนดจัดส่งสินค้า',details.deliveryTerms||'-']]).map(([label,value])=>({label,lines:wrap(value,billing?365:195,18,true,measure)}));
-      if(taxInvoice){detailRows.splice(0,detailRows.length,...[['เลขที่เอกสาร',doc.document_number||'ตัวอย่าง'],['วันที่',date(doc.issue_date)],['ครบกำหนดชำระ',date(doc.due_date)],['เงื่อนไขการชำระเงิน',details.paymentTerms||'-']].map(([label,value])=>({label,lines:wrap(value,195,18,true,measure)})));}
+      if(taxInvoice||salesInvoice){detailRows.splice(0,detailRows.length,...[['เลขที่เอกสาร',doc.document_number||'ตัวอย่าง'],['วันที่',date(doc.issue_date)],['ครบกำหนดชำระ',date(doc.due_date)],['เงื่อนไขการชำระเงิน',details.paymentTerms||'-']].map(([label,value])=>({label,lines:wrap(value,195,18,true,measure)})));}
       const detailHeight=billing?55+detailRows.reduce((h,row)=>h+25+row.lines.length*27+12,0):28+detailRows.reduce((h,row)=>h+Math.max(1,row.lines.length)*27+16,0);
       const boxY=headBottom+30,boxH=Math.max(detailHeight,65+customerLines.length*32+address.length*28+tax.length*25);
       if(boxY+boxH>900)throw Error('ข้อมูลหัวเอกสารหรือที่อยู่ยาวเกินพื้นที่'+title+' กรุณาตรวจข้อมูลก่อนพิมพ์');
@@ -196,12 +197,12 @@
       y+=bottomHeight+50;
     }
     const extraNote=String(details.notes||'').trim();
-    const noteText=billing?'':cash||taxInvoice?extraNote:[...quotationRemarks,...(extraNote?[extraNote]:[])].join('\n');
+    const noteText=billing?'':cash||taxInvoice||salesInvoice?extraNote:[...quotationRemarks,...(extraNote?[extraNote]:[])].join('\n');
     const cashPaymentLines=cash?['ชื่อบัญชี  นางสาวเบญจมาศ สุภาษี','ธนาคารกสิกรไทย  เลขที่ 014-8-15927-0','ธนาคารกรุงเทพ  เลขที่ 030-7-231852','ธนาคารเกียรตินาคิน  เลขที่ 208-4-77636-5']:[];
-    const withoutVat = doc.kind === 'quotation' && doc.vat_rate != null && Number(doc.vat_rate) === 0;
+    const withoutVat = ['quotation','invoice'].includes(doc.kind) && doc.vat_rate != null && Number(doc.vat_rate) === 0;
     const amounts = billing ? [] : [
       ['รวมก่อนส่วนลด', doc.subtotal],
-      ...(doc.kind==='quotation'&&Number(doc.special_discount_amount)>0 ? [
+      ...(['quotation','invoice'].includes(doc.kind)&&Number(doc.special_discount_amount)>0 ? [
         ['ส่วนลดรายสินค้า',Number(doc.discount_amount)-Number(doc.special_discount_amount)],
         ['ส่วนลดพิเศษ'+(doc.special_discount_type==='percent'?' ('+doc.special_discount_value+'%)':''),doc.special_discount_amount]
       ] : [['ส่วนลด',doc.discount_amount]]),
@@ -248,7 +249,7 @@
       amounts.forEach(([label,value],i)=>{const yy=sectionY+i*amountRowHeight,last=i===amounts.length-1,labelY=yy+(amountRowHeight-18)/2,valueY=yy+(amountRowHeight-19)/2;rect(713,yy,444,amountRowHeight,last?INK:'#ffffff');text(label,733,labelY,18,last,'left',last?'#ffffff':INK);text(money(value),1137,valueY,19,true,'right',last?'#ffffff':INK);});
       y=sectionY+amountHeight+28;
     }
-    (billing?[['ผู้วางบิล','PREPARED BY'],['ผู้รับวางบิล','RECEIVED BY'],['ผู้อนุมัติ','AUTHORIZED BY']]:cash?[['ผู้รับเงิน','RECEIVED BY'],['ผู้จัดทำ','PREPARED BY'],['ลูกค้า / ผู้ชำระเงิน','CUSTOMER']]:taxInvoice?[['ผู้จัดทำ','PREPARED BY'],['ผู้อนุมัติ','AUTHORIZED BY'],['ผู้รับเอกสาร','RECEIVED BY']]:[['ผู้เสนอราคา','PREPARED BY'],['ผู้อนุมัติ','AUTHORIZED BY'],['ลูกค้ายืนยันการสั่งซื้อ','ACCEPTED BY']]).forEach(([th,en],i)=>{const x=L+i*366;if(!billing)rect(x,y,342,161);line(x+20,y+76,x+322,y+76);text(th,x+171,y+89,18,true,'center');text(en,x+171,y+116,12,false,'center',MUTED);text('วันที่ ........ / ........ / ........',x+171,y+139,14,false,'center',MUTED);});
+    (billing?[['ผู้วางบิล','PREPARED BY'],['ผู้รับวางบิล','RECEIVED BY'],['ผู้อนุมัติ','AUTHORIZED BY']]:cash?[['ผู้รับเงิน','RECEIVED BY'],['ผู้จัดทำ','PREPARED BY'],['ลูกค้า / ผู้ชำระเงิน','CUSTOMER']]:(taxInvoice||salesInvoice)?[['ผู้จัดทำ','PREPARED BY'],['ผู้อนุมัติ','AUTHORIZED BY'],['ผู้รับเอกสาร','RECEIVED BY']]:[['ผู้เสนอราคา','PREPARED BY'],['ผู้อนุมัติ','AUTHORIZED BY'],['ลูกค้ายืนยันการสั่งซื้อ','ACCEPTED BY']]).forEach(([th,en],i)=>{const x=L+i*366;if(!billing)rect(x,y,342,161);line(x+20,y+76,x+322,y+76);text(th,x+171,y+89,18,true,'center');text(en,x+171,y+116,12,false,'center',MUTED);text('วันที่ ........ / ........ / ........',x+171,y+139,14,false,'center',MUTED);});
     if(window.DocumentSignatures&&doc._signatures){
       const selections=window.DocumentSignatures.normalize(doc._signatures);
       page.filter(c=>c.type==='text'&&c.s==='วันที่ ........ / ........ / ........').forEach((command,i)=>{
@@ -267,6 +268,7 @@
   const styles=`<style>#document-preview .qt-sheet{display:block;width:210mm;height:297mm;max-width:none;margin:24px auto;background:white;box-shadow:0 10px 45px #17203318}#document-preview .print-tools{flex-wrap:wrap}@media print{@page{size:A4;margin:0}#document-preview .qt-sheet{width:210mm;height:297mm;margin:0;box-shadow:none;break-after:page;page-break-after:always;print-color-adjust:exact}#document-preview .qt-sheet:last-child{break-after:auto;page-break-after:auto}}</style>`;
   const prepareSignatures=async(company,doc,items)=>prepare(company,{...doc,_signatureAssets:window.DocumentSignatures?await window.DocumentSignatures.assets(doc._signatures):[]},items);
   window.QuotationLayout={build,toSVG,draw,prepare:prepareSignatures,styles};
+  window.SalesInvoiceLayout={build,draw,prepare:prepareSignatures,styles,toSVG:pages=>toSVG(pages,'ใบแจ้งหนี้')};
   window.BillingLayout={billingDueDate,build,draw,prepare:prepareSignatures,styles,toSVG:pages=>toSVG(pages,'ใบวางบิล')};
   window.CashBillLayout={build,draw,prepare:prepareSignatures,styles,toSVG:pages=>toSVG(pages,'บิลเงินสด')};
   window.TaxInvoiceLayout={build,draw,prepare:prepareSignatures,styles,toSVG:pages=>toSVG(pages,'ใบกำกับภาษี')};

@@ -6,7 +6,7 @@
   signatures.mount = (toolbar, options = {}) => {
     const result = originalMount(toolbar, options);
     const customerIndex = options.doc?.kind === 'delivery_note' ? 0 : options.doc?.kind === 'billing_note' ? 1 : 2;
-    if (!['delivery_note','billing_note','cash_bill','tax_invoice','quotation'].includes(options.doc?.kind)) return result;
+    if (!['delivery_note','billing_note','cash_bill','tax_invoice','quotation','invoice'].includes(options.doc?.kind)) return result;
     const button = toolbar.lastElementChild;
     button?.addEventListener('click', () => setTimeout(() => {
       const dialog = document.querySelector('#signer-dialog');

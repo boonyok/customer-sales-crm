@@ -3,7 +3,7 @@
   const resources = {
     dashboard:'ภาพรวมบริษัท', customers:'ลูกค้า', products:'สินค้าและราคา',
     quotation:'ใบเสนอราคา', tax_invoice:'ใบกำกับภาษี', delivery_note:'ใบส่งของ',
-    billing_note:'ใบวางบิล', cash_bill:'บิลเงินสด'
+    invoice:'ใบแจ้งหนี้', billing_note:'ใบวางบิล', cash_bill:'บิลเงินสด'
   };
   const actions = {view:'ดู',create:'สร้าง',edit:'แก้ไข',trash:'ลบ / ถังขยะ',restore:'กู้คืน',purge:'ลบถาวร',payment:'ชำระเงิน'};
   const supported = resource => resource==='dashboard' ? ['view'] :
@@ -13,7 +13,7 @@
     ['view','create','edit','purge',...(['billing_note','cash_bill'].includes(resource)?['payment']:[])];
   const defaults = role => Object.fromEntries(Object.keys(resources).map(resource=>[
     resource,Object.fromEntries(supported(resource).map(action=>[action,
-      role==='admin' || (action==='view' && (role==='employee'||(role==='customer'&&resource==='products')))
+      role==='admin' || (action==='view' && ((role==='employee'&&resource!=='invoice')||(role==='customer'&&resource==='products')))
     ]))
   ]));
   const normalize = (role, value) => {

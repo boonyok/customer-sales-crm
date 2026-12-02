@@ -1,5 +1,5 @@
 (() => {
-  const pages = ['quotations', 'tax-invoice-control', 'tax-invoices', 'delivery-notes', 'invoices', 'billing', 'cash-bills'];
+  const pages = ['sales-invoices','quotations', 'tax-invoice-control', 'tax-invoices', 'delivery-notes', 'invoices', 'billing', 'cash-bills'];
   const style = document.createElement('style');
   style.textContent = '.document-selection-bar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:14px 18px;margin:12px 0;border:1px solid #d5e4e1;border-radius:12px;background:#f4faf8}.document-selection-bar p{margin:0;color:#55716a;font-size:13px}.document-selection-cell{position:relative;padding-left:44px!important}.document-selection-check{position:absolute;left:14px;top:50%;transform:translateY(-50%);width:18px!important;height:18px;accent-color:#245b57;cursor:pointer}.document-selected{background:#edf7f4!important}.document-selection-bar button:disabled{opacity:.45;cursor:not-allowed}';
   document.head.append(style);
@@ -8,7 +8,7 @@
   document.head.append(actionStyle);
   let scheduled = false;
   const identities = new WeakMap(); let nextIdentity = 0;
-  const editSelector='[data-edit-quotation],[data-edit-tax-invoice],[data-edit-cash-bill],[data-edit-note],[data-edit-billing]';
+  const editSelector='[data-edit-sales-invoice],[data-edit-quotation],[data-edit-tax-invoice],[data-edit-cash-bill],[data-edit-note],[data-edit-billing]';
   function scan() {
     scheduled = false;
     for (const id of pages) {
