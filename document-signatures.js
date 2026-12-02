@@ -8,19 +8,27 @@
  const assets=async values=>Promise.all(normalize(values).map(async s=>{if(!s.image)return null;const image=new Image();image.src=s.image;await image.decode();return {image,href:s.image,width:image.naturalWidth,height:image.naturalHeight};}));
  const dateLabel=value=>value&&validDate(value)?new Date(value+'T00:00:00').toLocaleDateString('th-TH'):'........ / ........ / ........';
  const key=(org,doc)=>'crm-print-signers-v1:'+org+':'+(doc.kind||'delivery_note')+':'+doc.id;
- const load=(org,doc)=>{if(doc._signatures)return normalize(doc._signatures);try{return normalize(doc.id?JSON.parse(localStorage.getItem(key(org,doc))||'null'):null);}catch{return normalize(null);}};
+ const approverKey=org=>'crm-default-approver-v1:'+org;
+ const defaultApprover=org=>{try{const value=normalize([JSON.parse(localStorage.getItem(approverKey(org))||'null')])[0];return value.name&&value.image?value:null;}catch{return null;}};
+ const applyDefault=(org,doc,values)=>{
+  const index=roles(doc.kind).indexOf('ผู้อนุมัติ'),profile=defaultApprover(org);
+  if(index>=0&&profile)values[index]={...values[index],name:profile.name,image:profile.image,date:values[index].date||(validDate(doc.issue_date)?doc.issue_date:'')};
+  return values;
+ };
+ const load=(org,doc)=>{if(doc._signatures)return applyDefault(org,doc,normalize(doc._signatures));try{return applyDefault(org,doc,normalize(doc.id?JSON.parse(localStorage.getItem(key(org,doc))||'null'):null));}catch{return applyDefault(org,doc,normalize(null));}};
  const mount=(toolbar,{org,doc,onApply})=>{
   const button=document.createElement('button');button.type='button';button.textContent='ผู้ลงนาม / วันที่';toolbar.append(button);
   button.onclick=()=>{
    if(document.querySelector('#signer-dialog'))return;
    const dialog=document.createElement('dialog');dialog.id='signer-dialog';dialog.setAttribute('aria-labelledby','signer-title');dialog.style.cssText='width:min(720px,94vw);max-height:90vh;overflow:auto;border:0;border-radius:16px;padding:24px';
    dialog.innerHTML='<style>#signer-dialog *{box-sizing:border-box}#signer-dialog .signer-row{border:1px solid #d4e3df;border-radius:10px;padding:14px;margin:12px 0;display:grid;grid-template-columns:1fr 190px;gap:10px}#signer-dialog legend{font-weight:bold;color:#245b57}#signer-dialog label{display:grid;gap:6px}#signer-dialog input{padding:10px;border:1px solid #bbcfc9;border-radius:7px;width:100%;font:inherit}#signer-dialog button{padding:10px 14px;border:1px solid #cbdad5;border-radius:8px;cursor:pointer}#signer-dialog .signer-head,#signer-dialog .signer-actions{display:flex;justify-content:space-between;gap:10px;align-items:center}#signer-dialog .signer-actions{position:sticky;bottom:0;background:white;padding-top:12px}#signer-dialog h2{margin:0}#signer-dialog .signer-help{color:#56716b;font-size:13px;line-height:1.6}@media(max-width:550px){#signer-dialog .signer-row{grid-template-columns:1fr}}@media print{#signer-dialog{display:none!important}}</style><form><div class="signer-head"><h2 id="signer-title">ผู้ลงนามและวันที่</h2><button type="button" data-close aria-label="ปิดตัวเลือกผู้ลงนาม">×</button></div><p class="signer-help">เลือกชื่อที่เคยเพิ่ม หรือพิมพ์ชื่อใหม่ • เว้นว่างได้<br>จำชื่อและค่าที่เลือกสำหรับเอกสารนี้ในเบราว์เซอร์นี้เท่านั้น ไม่เปลี่ยนสถานะอนุมัติหรือข้อมูลเอกสารในระบบ</p><div data-rows></div><datalist id="signer-names"></datalist><p role="alert" data-error style="color:#b42332"></p><div class="signer-actions"><button type="button" data-clear>ล้างทั้ง 3 ช่อง</button><button type="submit" style="background:#245b57;color:white">ใช้กับเอกสาร / PDF</button></div></form>';
+   dialog.querySelector('style').textContent+='#signer-dialog [hidden]{display:none!important}';
    let names=[];try{const saved=JSON.parse(localStorage.getItem('crm-signer-names:'+org)||'[]');if(Array.isArray(saved))names=saved.filter(s=>typeof s==='string'&&s.length<=80).slice(0,100);}catch{}
    for(const name of names){const option=document.createElement('option');option.value=name;dialog.querySelector('datalist').append(option);}
    const values=load(org,doc);
    roles(doc.kind).forEach((role,i)=>{const row=document.createElement('fieldset');row.className='signer-row';const legend=document.createElement('legend');legend.textContent=role;row.append(legend);for(const [field,label] of [['name','ชื่อผู้ลงนาม'],['date','วันที่']]){const wrapper=document.createElement('label');wrapper.textContent=label+' — '+role;const input=document.createElement('input');input.name=field+i;input.value=values[i][field];input.type=field==='date'?'date':'text';if(field==='date'){input.min='1900-01-01';input.max='2199-12-31';}else{input.maxLength=80;input.setAttribute('list','signer-names');input.placeholder='เลือกหรือพิมพ์ชื่อ';}wrapper.append(input);row.append(wrapper);}dialog.querySelector('[data-rows]').append(row);});
    const galleryKey='crm-signature-images:'+org;let gallery=[];try{gallery=JSON.parse(localStorage.getItem(galleryKey)||'[]').filter(s=>validImage(s.image)&&typeof s.label==='string').slice(0,10);}catch{}
-   const picked=values.map(s=>s.image||''),refreshers=[];let pending=0;
+   const picked=values.map(s=>s.image||''),refreshers=[],defaultRefreshers=[];let pending=0;
    dialog.querySelector('.signer-help').append(document.createTextNode(' • รูปลายเซ็นเก็บเฉพาะเบราว์เซอร์นี้ ใช้เฉพาะลายเซ็นที่คุณได้รับอนุญาต'));
    dialog.querySelectorAll('.signer-row').forEach((row,i)=>{
     const section=document.createElement('div');section.style.cssText='grid-column:1/-1;display:grid;gap:8px';
@@ -31,8 +39,30 @@
     refreshers.push(refresh);select.onchange=()=>{picked[i]=select.value===''?'':select.value==='current'?picked[i]:gallery[Number(select.value)].image;refresh();};
     upload.onchange=async()=>{const error=dialog.querySelector('[data-error]');pending++;try{error.textContent='กำลังเตรียมรูปลายเซ็น…';const image=await importImage(upload.files[0]);picked[i]=image;if(!gallery.some(s=>s.image===image)){gallery.unshift({label:upload.files[0].name.slice(0,80),image});gallery=gallery.slice(0,10);}refreshers.forEach(f=>f());error.textContent='';}catch(e){error.textContent=e.message;}finally{pending--;upload.value='';}};
     section.append(label,preview,uploadLabel);row.append(section);refresh();
+    if(roles(doc.kind)[i]==='ผู้อนุมัติ'){
+     let editing=false;
+     const nameInput=row.querySelector('[name=name'+i+']');
+     const notice=document.createElement('p');notice.className='signer-help';notice.textContent='ใช้ชื่อและลายเซ็นผู้อนุมัตินี้อัตโนมัติในเบราว์เซอร์นี้';
+     const useDefault=document.createElement('button');useDefault.type='button';useDefault.textContent='ใช้ผู้อนุมัตินี้อัตโนมัติ';
+     const changeDefault=document.createElement('button');changeDefault.type='button';changeDefault.textContent='เปลี่ยนผู้อนุมัติอัตโนมัติ';
+     const applyProfile=()=>{
+      const profile=defaultApprover(org),locked=!!profile&&!editing;
+      nameInput.readOnly=locked;label.hidden=locked;uploadLabel.hidden=locked;notice.hidden=!locked;useDefault.hidden=locked;changeDefault.hidden=!locked;
+      if(locked){nameInput.value=profile.name;nameInput.removeAttribute('list');picked[i]=profile.image;}else nameInput.setAttribute('list','signer-names');
+      refresh();
+     };
+     useDefault.onclick=()=>{const error=dialog.querySelector('[data-error]');try{
+      if(pending)throw Error('กรุณารอรูปโหลดเสร็จ');
+      const profile=normalize([{name:nameInput.value,image:picked[i]}])[0];
+      if(!profile.name||!profile.image)throw Error('กรอกชื่อและเลือกลายเซ็นผู้อนุมัติก่อนตั้งค่าอัตโนมัติ');
+      localStorage.setItem(approverKey(org),JSON.stringify({name:profile.name,image:profile.image}));
+      editing=false;applyProfile();error.textContent='บันทึกผู้อนุมัติอัตโนมัติแล้ว';
+     }catch(e){error.textContent=e.name==='QuotaExceededError'?'พื้นที่เบราว์เซอร์เต็ม ยังบันทึกผู้อนุมัติอัตโนมัติไม่ได้':e.message;}};
+     changeDefault.onclick=()=>{editing=true;applyProfile();nameInput.focus();};
+     section.append(notice,useDefault,changeDefault);defaultRefreshers.push(applyProfile);applyProfile();
+    }
    });
-   const close=()=>dialog.remove();dialog.querySelector('[data-close]').onclick=close;dialog.addEventListener('cancel',e=>{e.preventDefault();close();});dialog.querySelector('[data-clear]').onclick=()=>{dialog.querySelectorAll('input').forEach(input=>input.value='');picked.fill('');refreshers.forEach(f=>f());};
+   const close=()=>dialog.remove();dialog.querySelector('[data-close]').onclick=close;dialog.addEventListener('cancel',e=>{e.preventDefault();close();});dialog.querySelector('[data-clear]').textContent='ล้างช่องที่กรอกเอง';dialog.querySelector('[data-clear]').onclick=()=>{dialog.querySelectorAll('input').forEach(input=>input.value='');picked.fill('');defaultRefreshers.forEach(f=>f());refreshers.forEach(f=>f());};
    dialog.querySelector('form').onsubmit=async event=>{event.preventDefault();const submit=dialog.querySelector('[type=submit]');if(submit.disabled)return;const error=dialog.querySelector('[data-error]');try{if(pending)throw Error('กรุณารอรูปโหลดเสร็จ');const data=new FormData(event.currentTarget),selection=normalize(Array.from({length:3},(_,i)=>({name:data.get('name'+i),date:data.get('date'+i),image:picked[i]})));submit.disabled=true;error.textContent='กำลังปรับเอกสารและ PDF…';await onApply(selection);localStorage.setItem(galleryKey,JSON.stringify(gallery));localStorage.setItem('crm-signer-names:'+org,JSON.stringify([...new Set([...selection.map(s=>s.name).filter(Boolean),...names])].slice(0,100)));if(doc.id)localStorage.setItem(key(org,doc),JSON.stringify(selection));close();}catch(e){submit.disabled=false;error.textContent=e.name==='QuotaExceededError'?'พื้นที่เบราว์เซอร์เต็ม แสดงรูปได้แต่ยังบันทึกไม่สำเร็จ':e.message;}};
    document.body.append(dialog);dialog.showModal();dialog.querySelector('input').focus();
   };
