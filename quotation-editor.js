@@ -159,6 +159,8 @@
     };
     root.querySelector('[data-qe-add]').onclick=add;
     const customerSelect=root.querySelector('[name=customerId]');
+    customerSelect.prepend(new Option('', '', true, true));
+    customerSelect.value='';
     customerSelect.onchange=()=>{const rate=defaultRate();container.querySelectorAll('[data-discount]').forEach(input=>{if(!input.dataset.manual)input.value=String(rate);});discountNotice.textContent=`ส่วนลดประจำลูกค้า ${rate}% • เติมให้อัตโนมัติในรายการใหม่ • แก้ไขรายรายการได้ (รายการที่แก้เองจะไม่ถูกทับเมื่อเปลี่ยนลูกค้า)`;update();};
     customerSelect.onchange();if(cash)root.querySelector('[name=issueDate]').value=issueDate();else{const date=root.querySelector('[name=expires]'),months=root.querySelector('[name=validityMonths]');date.value=addMonths(issueDate(),1);months.onchange=()=>{date.value=addMonths(issueDate(),Number(months.value));};}add();
     return {read, selectedVatRate, readSpecialDiscount};
