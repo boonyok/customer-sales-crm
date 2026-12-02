@@ -7,13 +7,13 @@
  .document-actions-in-editor .document-selection-bar,.document-actions-in-editor .document-selection-check{display:none!important}
  .document-actions-in-editor .document-selection-cell{padding-left:16px!important}
  .document-close-bar:has(.document-dialog-actions){gap:12px;align-items:flex-start;flex-wrap:wrap}
- .document-dialog-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-right:auto;min-width:0}
+ .document-dialog-actions{display:flex;align-items:center;justify-content:flex-end;gap:8px;flex-wrap:wrap;margin-left:auto;min-width:0}
  .document-dialog-actions strong{font-size:13px;color:#52768b;margin-right:4px}
  .document-dialog-actions button{font:inherit;font-size:13px;padding:8px 12px;border:1px solid #bfdcef;border-radius:7px;background:#fff;color:#08658b;cursor:pointer}
  .document-dialog-actions button:disabled{opacity:.45;cursor:not-allowed}
  .document-dialog-actions [data-danger]{color:#b42332;border-color:#edcdd3}
  .document-dialog-action-notice{flex-basis:100%;margin:0;color:#a34c1e;font-size:13px}
- .print-tools .document-dialog-actions,.dn-actions .document-dialog-actions{margin:0}
+ .print-tools .document-dialog-actions,.dn-actions .document-dialog-actions{margin:0 0 0 auto}
  @media print{.document-dialog-actions,.document-dialog-action-notice{display:none!important}}
  `;document.head.append(style);document.documentElement.classList.add('document-actions-in-editor');
  const available=b=>!b.hidden&&!b.closest('[hidden]')&&getComputedStyle(b).display!=='none';
