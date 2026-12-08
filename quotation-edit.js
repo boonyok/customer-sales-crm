@@ -116,8 +116,8 @@
      if(ctx!==context)throw Error('องค์กรเปลี่ยนแล้ว กรุณาเปิดเอกสารใหม่');
      const data=Object.fromEntries(new FormData(form));
      const p=payload(doc,data,read());p.p_new_number=window.DocumentNumber.normalize(data.documentNumber);if(!p.p_new_number)throw Error('กรุณาระบุเลขที่เอกสาร');busy=true;
-     const fields=[...form.querySelectorAll('button,input,select,textarea')];fields.forEach(e=>e.disabled=true);
-     try{await save(ctx.request,p);}catch(e){fields.forEach(el=>el.disabled=false);throw e;}
+     const fields=[...form.querySelectorAll('button,input,select,textarea')],disabled=fields.map(el=>el.disabled);fields.forEach(e=>e.disabled=true);
+     try{await save(ctx.request,p);}catch(e){fields.forEach((el,i)=>el.disabled=disabled[i]);throw e;}
      dialog.close();try{await ctx.refresh();}catch{alert('บันทึกการแก้ไขแล้ว แต่โหลดรายการใหม่ไม่สำเร็จ กรุณารีเฟรชหน้าเว็บ');}
     }catch(e){error.textContent=e.message;}finally{busy=false;}
    };

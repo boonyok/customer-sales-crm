@@ -77,6 +77,8 @@
     toggle.onclick=()=>{
       fields.hidden=!fields.hidden;
       picker.hidden=!fields.hidden;
+      // A hidden catalogue lookup must not validate while entering a new product.
+      picker.querySelectorAll('input,select,textarea,button').forEach(input=>input.disabled=!fields.hidden);
       fields.querySelectorAll('input').forEach(input=>input.disabled=fields.hidden);
       toggle.textContent=fields.hidden?'กรอกสินค้าใหม่':'เลือกจากข้อมูลสินค้า';
       if(!fields.hidden){

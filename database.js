@@ -613,8 +613,9 @@ document.querySelector('#invoices').innerHTML = `<div class="page-toolbar"><h2>à
         if (savingQuotation) return;
         savingQuotation=true;
         const controls=[...event.currentTarget.querySelectorAll('input,textarea,select,button')];
+        const disabled=controls.map(c=>c.disabled);
         controls.forEach(c=>c.disabled=true);
-        try {await addQuotation(data);} finally {savingQuotation=false;controls.forEach(c=>c.disabled=false);}
+        try {await addQuotation(data);} finally {savingQuotation=false;controls.forEach((c,i)=>c.disabled=disabled[i]);}
       }
       else if(modal.dataset.type==='cash_bill'&&session&&orgId){
         const formToken=openingDocument;
