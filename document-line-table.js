@@ -9,12 +9,15 @@
     converter.setAttribute('role', 'group');
     converter.setAttribute('aria-label', 'แปลงขนาดเป็นนิ้ว');
     converter.innerHTML = '<span class="unit-caption">แปลงเป็นนิ้ว</span><input type="text" inputmode="decimal" data-convert-first aria-label="ขนาดด้านที่ 1 เพื่อแปลงเป็นนิ้ว" placeholder="ด้าน 1" autocomplete="off"><span aria-hidden="true">×</span><input type="text" inputmode="decimal" data-convert-second aria-label="ขนาดด้านที่ 2 เพื่อแปลงเป็นนิ้ว (ไม่บังคับ)" placeholder="ด้าน 2" autocomplete="off"><div class="unit-choices" aria-label="หน่วยต้นทาง"><button type="button" data-convert-unit="cm" aria-pressed="true">cm</button><button type="button" data-convert-unit="mm" aria-pressed="false">mm</button></div><output aria-live="polite">— นิ้ว</output><button type="button" data-convert-clear aria-label="ล้างค่าตัวแปลงหน่วย" title="ล้างค่า">ล้าง</button>';
+    const apply=document.createElement('button');apply.type='button';apply.dataset.convertApply='';apply.textContent='ใช้ขนาดนี้';apply.title='ใช้ขนาดและหน่วยที่กรอกในรายละเอียดสินค้า';apply.disabled=true;converter.querySelector('[data-convert-clear]').before(apply);
     const inputs = [...converter.querySelectorAll('input')];
     const output = converter.querySelector('output');
     let unit = 'cm';
     const update = () => {
       const values = inputs.map(input => input.value.trim());
       const numbers = values.map(value => Number(value.replace(',', '.')));
+      const valid=Boolean(values[0])&&values.every((value,index)=>!value||(Number.isFinite(numbers[index])&&numbers[index]>0));
+      apply.disabled=!valid;
       let result = '— นิ้ว';
       if (values.some(Boolean)) {
         if (!values[0] || values.some((value, index) => value && (!Number.isFinite(numbers[index]) || numbers[index] <= 0))) {
@@ -27,8 +30,18 @@
       if (output.textContent !== result) output.textContent = result;
     };
     converter.addEventListener('input', update);
+    apply.onclick=()=>{
+      const values=inputs.map(input=>input.value.trim()),numbers=values.map(value=>Number(value.replace(',','.')));
+      if(!values[0]||values.some((value,index)=>value&&(!Number.isFinite(numbers[index])||numbers[index]<=0)))return;
+      const spec=root.querySelector('[data-spec],[data-dn-spec]');if(!spec||spec.disabled)return;
+      const size=numbers.filter((_,index)=>values[index]).join(' x ')+' '+unit+'.';
+      const pair=/\d+(?:[.,]\d+)?(?:\s*(?:"|″|”|''|in(?:ch(?:es)?)?\.?|นิ้ว|cm\.?|mm\.?|ซม\.?|มม\.?))?\s*[x×*]\s*\d+(?:[.,]\d+)?(?:\s*(?:"|″|”|''|in(?:ch(?:es)?)?\.?|นิ้ว|cm\.?|mm\.?|ซม\.?|มม\.?))?/i;
+      const single=/\d+(?:[.,]\d+)?\s*(?:"|″|”|''|in(?:ch(?:es)?)?\.?|นิ้ว|cm\.?|mm\.?|ซม\.?|มม\.?)/i;
+      spec.value=pair.test(spec.value)?spec.value.replace(pair,size):single.test(spec.value)?spec.value.replace(single,size):[spec.value.trim(),size].filter(Boolean).join(' ');
+      spec.dispatchEvent(new Event('input',{bubbles:true}));spec.dispatchEvent(new Event('change',{bubbles:true}));spec.focus();
+    };
     converter.addEventListener('keydown', event => {
-      if (event.key === 'Enter') event.preventDefault();
+      if (event.key === 'Enter' && event.target.matches('input')) event.preventDefault();
     });
     converter.querySelectorAll('[data-convert-unit]').forEach(button => {
       button.onclick = () => {
