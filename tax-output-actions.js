@@ -10,7 +10,7 @@
       const number = selected?.querySelector('[data-print-document]')?.dataset.printDocument;
       if (!number) return;
       const fragment = document.createDocumentFragment();
-      for (const [mode, label] of [['a4','พิมพ์ A4'],['continuous','พิมพ์กระดาษต่อเนื่อง'],['pdf','บันทึก PDF']]) {
+      for (const [mode, label] of [['a4','พิมพ์ A4'],['continuous','พิมพ์กระดาษต่อเนื่อง'],['pdf','ดูตัวอย่าง PDF']]) {
         const button = document.createElement('button'); button.type = 'button'; button.className = 'ghost'; button.dataset.taxOutput = mode; button.textContent = label;
         button.onclick = async () => { button.disabled = true; try { await window.TaxDocumentOutput(number, mode); } catch (error) { alert(error.message); } finally { button.disabled = false; } };
         fragment.append(button);

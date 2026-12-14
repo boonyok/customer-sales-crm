@@ -166,7 +166,7 @@
     overlay.querySelector('[data-save]').onclick=()=>{if(render()){try{localStorage.setItem(storageKey,JSON.stringify(cfg));overlay.querySelector('[data-status]').textContent='จำค่าระยะแล้วในเบราว์เซอร์นี้เท่านั้น (ยังต้องทดสอบเครื่องจริง)';}catch{overlay.querySelector('[data-error]').textContent='บันทึกค่าระยะไม่ได้ เบราว์เซอร์ปิดการเก็บข้อมูล';}}};
     overlay.querySelector('[data-back]').onclick=()=>{window.removeEventListener('afterprint',afterPrint);overlay.remove();};
     const afterPrint=()=>overlay.classList.remove('cf-test');window.addEventListener('afterprint',afterPrint);
-    const print=test=>{if(!render())return;overlay.classList.toggle('cf-test',test);window.print();};
+    const print=test=>{if(!render())return;overlay.classList.toggle('cf-test',test);const previousTitle=document.title;document.title=window.SalesDocumentName(doc.document_number);try{window.print();}finally{document.title=previousTitle;}};
     overlay.querySelector('[data-test]').onclick=()=>print(true);overlay.querySelector('[data-print]').onclick=()=>print(false);render();
   };
   window.ContinuousForm={open,wrap,addressLines,paginate,defaults,validate,bahtText};

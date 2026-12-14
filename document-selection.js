@@ -111,7 +111,7 @@
             }
             if (['tax-invoice-control', 'tax-invoices'].includes(id) && original.dataset.printDocument) {
               if (actions.querySelector('[data-tax-output]')) return;
-              for (const [mode, label] of [['a4', 'พิมพ์ A4'], ['continuous', 'พิมพ์กระดาษต่อเนื่อง'], ['pdf', 'บันทึก PDF']]) {
+              for (const [mode, label] of [['a4', 'พิมพ์ A4'], ['continuous', 'พิมพ์กระดาษต่อเนื่อง'], ['pdf', 'ดูตัวอย่าง PDF']]) {
                 const output = document.createElement('button'); output.type = 'button'; output.className = 'ghost'; output.dataset.taxOutput = mode; output.textContent = label; output.disabled = needsSelection || original.disabled;
                 output.onclick = async () => { output.disabled = true; try { await window.TaxDocumentOutput(original.dataset.printDocument, mode); } catch (error) { alert(error.message); } finally { output.disabled = original.disabled; } };
                 actions.append(output);

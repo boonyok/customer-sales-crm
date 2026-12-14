@@ -699,14 +699,14 @@ document.querySelector('#invoices').innerHTML = `<div class="page-toolbar"><h2>�
     preview.querySelector('.print-tools').prepend(downloadLink);
     const downloadStatus = preview.querySelector('.print-tools span');
     downloadStatus.setAttribute('role', 'status');
-    downloadStatus.textContent = 'กำลังเตรียมไฟล์สำหรับดาวน์โหลด';
+    downloadStatus.textContent = 'กำลังเตรียมตัวอย่าง PDF…';
     try {
       const pdf = await window.buildSalesPDF(company, doc, items);
       if (!preview.isConnected) return;
       downloadLink.href = pdf.dataUrl;
       downloadLink.download = pdf.filename;
       downloadLink.textContent = 'ดาวน์โหลด PDF';
-      downloadStatus.textContent = 'ไฟล์พร้อมแล้ว กดดาวน์โหลด PDF เพื่อบันทึก';
+      downloadStatus.textContent = 'ตัวอย่าง PDF พร้อมแล้ว';
       downloadLink.onclick = () => { downloadStatus.textContent = 'ส่งคำขอดาวน์โหลดแล้ว หากไม่มีไฟล์ ให้เลือกเปิดไฟล์ PDF'; };
       const openLink = document.createElement('a');
       const pdfUrl = URL.createObjectURL(pdf.blob);
@@ -717,7 +717,7 @@ document.querySelector('#invoices').innerHTML = `<div class="page-toolbar"><h2>�
     } catch (error) { downloadLink.textContent = 'เตรียม PDF ไม่สำเร็จ'; downloadStatus.textContent = error.message; }
     const previousTitle = document.title;
     preview.querySelector('[data-print-close]').onclick = () => { preview.dispatchEvent(new Event('pdf-close')); preview.remove(); document.title = previousTitle; };
-    preview.querySelector('[data-print-now]').onclick = () => { document.title = doc.document_number; window.print(); };
+    preview.querySelector('[data-print-now]').onclick = () => { document.title = window.SalesDocumentName(doc.document_number); window.print(); };
     preview.querySelector('[data-print-now]').focus();
   };
   window.SalesDocumentPreview = number => previewDocument(number);
@@ -725,8 +725,9 @@ document.querySelector('#invoices').innerHTML = `<div class="page-toolbar"><h2>�
     await previewDocument(number);
     const preview = document.querySelector('#document-preview');
     if (!preview) throw Error('เปิดเอกสารไม่สำเร็จ');
-    const target = preview.querySelector(mode === 'continuous' ? '[data-print-continuous]' : mode === 'pdf' ? '[data-download-pdf][download]' : '[data-print-now]');
-    if (!target) throw Error(mode === 'pdf' ? 'ไฟล์ PDF ยังไม่พร้อม กรุณาตรวจข้อความในหน้าตัวอย่าง' : 'ไม่พบคำสั่งพิมพ์');
+    if(mode==='pdf')return;
+    const target = preview.querySelector(mode === 'continuous' ? '[data-print-continuous]' : '[data-print-now]');
+    if (!target) throw Error('ไม่พบคำสั่งพิมพ์');
     target.click();
   };
   window.DocumentPayment.bind(request, () => orgId, () => Boolean(session), login, () => {window.TaxPaymentFilters.refresh();window.TaxInvoiceControl.invalidate();});

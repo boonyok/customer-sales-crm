@@ -52,7 +52,7 @@
     printButton.disabled=true;
     const logo=panel.querySelector('.dn-company-logo');
     logo.decode().then(()=>{if(panel.isConnected)printButton.disabled=false;}).catch(()=>{panel.querySelector('.dn-actions span').textContent='โหลดโลโก้บริษัทไม่ได้ กรุณาเปิดเอกสารใหม่';});
-    printButton.onclick = () => window.print();
+    printButton.onclick = () => {const previousTitle=document.title;document.title=window.SalesDocumentName(doc.document_number);try{window.print();}finally{document.title=previousTitle;}};
     document.body.append(panel);
   };
   const openForm = async (existing=null, existingItems=[]) => {

@@ -1,4 +1,5 @@
 // Render Thai text using the browser's fonts, then embed each A4 page in a PDF.
+window.SalesDocumentName = number => String(number??'').trim().replace(/[<>:"/\\|?*\u0000-\u001f]/g,'_').replace(/[. ]+$/,'')||'document';
 window.buildSalesPDF = async (company, doc, items) => {
   await document.fonts.ready;
   const pages = [];
@@ -88,14 +89,18 @@ window.buildSalesPDF = async (company, doc, items) => {
     const drawing = 'q\n595.28 0 0 841.89 0 0 cm\n/Im0 Do\nQ\n';
     object(contentId, `<< /Length ${encoder.encode(drawing).length} >>\nstream\n${drawing}endstream`);
   }
-  const xref = length, count = 3+pages.length*3;
+  const infoId=3+pages.length*3;
+  const title=String(doc.document_number??'');
+  const titleHex=Array.from({length:title.length},(_,i)=>title.charCodeAt(i).toString(16).padStart(4,'0')).join('');
+  object(infoId,`<< /Title <FEFF${titleHex}> >>`);
+  const xref = length, count = infoId+1;
   append(`xref\n0 ${count}\n0000000000 65535 f \n`);
   for (let id = 1; id < count; id++) append(`${String(offsets[id]).padStart(10, '0')} 00000 n \n`);
-  append(`trailer\n<< /Size ${count} /Root 1 0 R >>\nstartxref\n${xref}\n%%EOF`);
+  append(`trailer\n<< /Size ${count} /Root 1 0 R /Info ${infoId} 0 R >>\nstartxref\n${xref}\n%%EOF`);
   const blob = new Blob(chunks, { type: 'application/pdf' });
   const dataUrl = await new Promise((resolve, reject) => {
     const reader = new FileReader(); reader.onload = () => resolve(reader.result);
     reader.onerror = () => reject(new Error('ไม่สามารถเตรียมไฟล์ PDF')); reader.readAsDataURL(blob);
   });
-  return { blob, dataUrl, filename: `${doc.document_number.replace(/[^a-zA-Z0-9_-]/g, '_')}.pdf` };
+  return { blob, dataUrl, filename: `${window.SalesDocumentName(doc.document_number)}.pdf` };
 };
