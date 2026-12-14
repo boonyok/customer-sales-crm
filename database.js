@@ -500,8 +500,9 @@ document.querySelector('#invoices').innerHTML = `<div class="page-toolbar"><h2>�
     try { await syncAll(); } catch { alert('บันทึกใบเสนอราคาแล้ว แต่โหลดรายการใหม่ไม่สำเร็จ กรุณารีเฟรชหน้าเว็บ'); }
   };
   const approveQuotation = async (number) => {
-    await request(`/rest/v1/documents?organization_id=eq.${orgId}&document_number=eq.${number}`, { method: 'PATCH', headers: { Prefer: 'return=minimal' }, body: JSON.stringify({ status: 'approved' }) });
-    await syncAll();
+    const result=await window.QuotationInvoice.approve(request,orgId,number);
+    try{await syncAll();}catch{alert(`อนุมัติแล้ว • ใบแจ้งหนี้ ${result.invoice_number} พร้อมแล้ว แต่โหลดรายการใหม่ไม่สำเร็จ กรุณารีเฟรชหน้าเว็บ`);return;}
+    alert(`อนุมัติใบเสนอราคาแล้ว • ${result.created?'สร้างใบแจ้งหนี้':'ใช้ใบแจ้งหนี้เดิม'} ${result.invoice_number}`);
   };
   const createBillingNote = async (number) => {
     const source = (await request(`/rest/v1/documents?organization_id=eq.${orgId}&document_number=eq.${number}&select=*&limit=1`))[0];
