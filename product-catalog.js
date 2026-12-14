@@ -96,7 +96,7 @@ const squareCeilingCodes=options=>{
     const cm=Math.max(20,f.unit==='mm'?raw/10:f.unit==='cm'?raw:raw*2.5);
     if(!Number.isInteger(cm)||cm<20||cm>600)return [];
     const slots=/^[1-6]$/.test(String(f.slot||''))?[Number(f.slot)]:[1,2,3,4,5,6];
-    const colors={aluminium:[''],white:['W'],black:['BK'],custom:['T']}[f.color]||['','W','BK','T'];
+    const colors={aluminium:[''],white:['W'],black:['BK']}[f.color]||['','W','BK'];
     return slots.flatMap(slot=>colors.map(color=>'L'+slot+'-'+cm+'C'+color));
   }
   if(!['Square Ceiling','Volume Damper','Supply Air','Return Air','Exhaust Air','Fresh Air'].includes(options.category)||!f.width||!f.length)return null;
@@ -109,14 +109,14 @@ const squareCeilingCodes=options=>{
     const styles=options.category==='Return Air'&&f.returnStyle?grilleStyles.filter(style=>style===f.returnStyle):grilleStyles;
     const dampers=f.damper==='yes'?['D']:f.damper==='no'?['']:['','D'];
     const screens=f.screen==='yes'?['Ins']:f.screen==='no'?['']:['','Ins'];
-    const colors={aluminium:[''],white:['W'],black:['BK'],custom:['T']}[f.color]||['','W','BK','T'];
+    const colors={aluminium:[''],white:['W'],black:['BK']}[f.color]||['','W','BK'];
     const codes=styles.flatMap(style=>dampers.flatMap(damper=>screens.flatMap(screen=>colors.map(color=>style+damper+screen+w+'I'+l+color))));
     return codes.length<=24?codes:null;
   }
   const supply=options.category==='Supply Air';
   const roots=f.damper==='yes'?[supply?'SD':'QD']:f.damper==='no'?[supply?'S':'Q']:supply?['S','SD']:['Q','QD'];
   const screens=f.screen==='yes'?['Ins']:f.screen==='no'?['']:['','Ins'];
-  const colors={aluminium:[''],white:['W'],black:['BK'],custom:['T']}[f.color]||['','W','BK','T'];
+  const colors={aluminium:[''],white:['W'],black:['BK']}[f.color]||['','W','BK'];
   return roots.flatMap(root=>screens.flatMap(screen=>colors.map(color=>supply?`${root}${screen}${w}I${l}${color}`:`${root}${w}I${l}${screen}${color}`)));
 };
 

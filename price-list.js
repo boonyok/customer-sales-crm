@@ -36,6 +36,7 @@
     if(f.returnStyle&&!returnCode)return false;
     const sku=String(p.sku).trim().toUpperCase();
     const color=/BK$/.test(sku)?'black':/W$/.test(sku)?'white':/T$/.test(sku)?'custom':'aluminium';
+    if(/[0-9](?:I|C)?T$/.test(sku)||text.includes('สีตามแบบ'))return false;
     if(f.color&&f.color!==color)return false;
     if(squareCode){
       if(f.damper&&(f.damper==='yes')!==/^QD\d/i.test(sku))return false;
