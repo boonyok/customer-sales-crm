@@ -10,9 +10,33 @@
  const key=(org,doc)=>'crm-print-signers-v1:'+org+':'+(doc.kind||'delivery_note')+':'+doc.id;
  const approverKey=org=>'crm-default-approver-v1:'+org;
  const defaultApprover=org=>{try{const value=normalize([JSON.parse(localStorage.getItem(approverKey(org))||'null')])[0];return value.name&&value.image?value:null;}catch{return null;}};
+ const companyRoles=new Set(['ผู้เสนอราคา','ผู้อนุมัติ','ผู้จัดทำ','ผู้ส่งสินค้า','ผู้วางบิล','ผู้รับเงิน']);
+ const automaticProfile=(org,doc,values)=>{
+  const saved=defaultApprover(org);if(saved)return saved;
+  const candidates=new Map(),collect=value=>{if(value?.name&&value.image)candidates.set(JSON.stringify([value.name,value.image]),{name:value.name,image:value.image});};
+  collect(values[roles(doc.kind).indexOf('ผู้อนุมัติ')]);
+  // Reuse a single previously selected approver for this organization, never a customer signature.
+  if(!candidates.size)try{
+   const prefix='crm-print-signers-v1:'+org+':';
+   for(let i=0;i<localStorage.length;i++){
+    const storedKey=localStorage.key(i);if(!storedKey?.startsWith(prefix))continue;
+    const kind=storedKey.slice(prefix.length).split(':')[0];if(!['quotation','invoice','tax_invoice','billing_note','delivery_note'].includes(kind))continue;
+    try{collect(normalize(JSON.parse(localStorage.getItem(storedKey)))[roles(kind).indexOf('ผู้อนุมัติ')]);}catch{}
+    if(candidates.size>1)return null;
+   }
+  }catch{}
+  if(candidates.size!==1)return null;
+  const profile=[...candidates.values()][0];try{localStorage.setItem(approverKey(org),JSON.stringify(profile));}catch{}
+  return profile;
+ };
  const applyDefault=(org,doc,values)=>{
-  const index=roles(doc.kind).indexOf('ผู้อนุมัติ'),profile=defaultApprover(org);
-  if(index>=0&&profile)values[index]={...values[index],name:profile.name,image:profile.image,date:values[index].date||(validDate(doc.issue_date)?doc.issue_date:'')};
+  const profile=automaticProfile(org,doc,values);if(!profile)return values;
+  roles(doc.kind).forEach((role,index)=>{
+   if(!companyRoles.has(role))return;
+   const value=values[index];
+   if(role!=='ผู้อนุมัติ'&&((value.name&&value.name!==profile.name)||(value.image&&value.image!==profile.image)))return;
+   values[index]={...value,name:profile.name,image:profile.image,date:value.date||(validDate(doc.issue_date)?doc.issue_date:'')};
+  });
   return values;
  };
  const load=(org,doc)=>{if(doc._signatures)return applyDefault(org,doc,normalize(doc._signatures));try{return applyDefault(org,doc,normalize(doc.id?JSON.parse(localStorage.getItem(key(org,doc))||'null'):null));}catch{return applyDefault(org,doc,normalize(null));}};
@@ -42,9 +66,9 @@
     if(roles(doc.kind)[i]==='ผู้อนุมัติ'){
      let editing=false;
      const nameInput=row.querySelector('[name=name'+i+']');
-     const notice=document.createElement('p');notice.className='signer-help';notice.textContent='ใช้ชื่อและลายเซ็นผู้อนุมัตินี้อัตโนมัติในเบราว์เซอร์นี้';
-     const useDefault=document.createElement('button');useDefault.type='button';useDefault.textContent='ใช้ผู้อนุมัตินี้อัตโนมัติ';
-     const changeDefault=document.createElement('button');changeDefault.type='button';changeDefault.textContent='เปลี่ยนผู้อนุมัติอัตโนมัติ';
+     const notice=document.createElement('p');notice.className='signer-help';notice.textContent='ใช้ชื่อและลายเซ็นนี้อัตโนมัติในช่องของบริษัททุกเอกสารในเบราว์เซอร์นี้';
+     const useDefault=document.createElement('button');useDefault.type='button';useDefault.textContent='ใช้ลายเซ็นนี้อัตโนมัติทุกเอกสาร';
+     const changeDefault=document.createElement('button');changeDefault.type='button';changeDefault.textContent='เปลี่ยนลายเซ็นอัตโนมัติ';
      const applyProfile=()=>{
       const profile=defaultApprover(org),locked=!!profile&&!editing;
       nameInput.readOnly=locked;label.hidden=locked;uploadLabel.hidden=locked;notice.hidden=!locked;useDefault.hidden=locked;changeDefault.hidden=!locked;
@@ -56,7 +80,7 @@
       const profile=normalize([{name:nameInput.value,image:picked[i]}])[0];
       if(!profile.name||!profile.image)throw Error('กรอกชื่อและเลือกลายเซ็นผู้อนุมัติก่อนตั้งค่าอัตโนมัติ');
       localStorage.setItem(approverKey(org),JSON.stringify({name:profile.name,image:profile.image}));
-      editing=false;applyProfile();error.textContent='บันทึกผู้อนุมัติอัตโนมัติแล้ว';
+      editing=false;applyProfile();error.textContent='บันทึกลายเซ็นอัตโนมัติทุกเอกสารแล้ว';
      }catch(e){error.textContent=e.name==='QuotaExceededError'?'พื้นที่เบราว์เซอร์เต็ม ยังบันทึกผู้อนุมัติอัตโนมัติไม่ได้':e.message;}};
      changeDefault.onclick=()=>{editing=true;applyProfile();nameInput.focus();};
      section.append(notice,useDefault,changeDefault);defaultRefreshers.push(applyProfile);applyProfile();
