@@ -1,0 +1,110 @@
+/* Compact sales document headers. Scope to entry dialogs, never the print view. */
+@media screen {
+  dialog:is(#quotation-edit-dialog,#sales-invoice-edit-dialog,#cash-edit-dialog,#tax-edit-dialog,
+    #sales-invoice-create-dialog,#tax-create-dialog,#delivery-form,#quotation-delivery-form,
+    #billing-create-dialog,#billing-edit-dialog,#modal:has(.document-header-section)) {
+    container: entry / inline-size;
+    box-sizing: border-box;
+    --entry-columns: repeat(12,minmax(0,1fr));
+    --entry-pad: clamp(12px,1.6vw,22px);
+    &:not(#modal,#tax-create-dialog) {padding:8px var(--entry-pad) 18px !important;}
+    &:is(#modal,#tax-create-dialog) .form-content {padding:4px var(--entry-pad) 18px !important;}
+    &#sales-invoice-create-dialog .form-content {padding:0 !important;}
+    .document-close-bar {padding:4px 8px;row-gap:4px;align-items:center;}
+    .document-dialog-action-notice:empty {display:none;}
+    .document-dialog-actions button {padding:5px 10px;min-height:32px;}
+    :is(form,.form-content) > h2, & > h2 {
+      margin:3px 0 7px !important;font-size:19px;line-height:1.45;color:#164662;
+    }
+    :is(form,.form-content) > h2 + p:not([role]),
+    &#billing-edit-dialog form > p:nth-child(-n+2),
+    &#quotation-delivery-form form > p:nth-of-type(-n+3) {
+      margin:3px 0 7px;color:#506979;font-size:13px;line-height:1.45;
+    }
+    form > .te-grid + h3 {margin:14px 0 6px;font-size:16px;color:#164662;}
+    .document-items-section {margin:14px 0;padding:12px 16px;border-top-width:2px;}
+    .document-items-section > h3 {margin:0 0 6px;padding-bottom:6px;font-size:16px;}
+    .document-items-section > p:not([role]) {margin:4px 0;font-size:13px;}
+    :is(.document-header-section,form > .te-grid) {
+      margin:10px 0 14px;padding:12px 16px;border:1px solid #d4e6ef;
+      background:#f4f9fc;border-radius:10px;min-width:0;
+    }
+    .document-header-section > h3 {
+      grid-column:1/-1;font-size:14px;line-height:1.35;margin:0 0 8px;padding:0;border:0;
+    }
+    &:is(#billing-create-dialog,#delivery-form) .document-header-section > h3 {margin:0;}
+    :is(.document-header-section > .qe-grid,form > .te-grid),
+    &:is(#billing-create-dialog,#delivery-form) .document-header-section,
+    &#billing-edit-dialog form.form-content, &#quotation-delivery-form form {
+      display:grid;grid-template-columns:var(--entry-columns) !important;
+      min-width:0;gap:9px 14px;align-items:start;
+      & > * {min-width:0;grid-column:1/-1;}
+      & > :is(label,.field) {grid-column:span 6;}
+      & > label:has(textarea) {grid-column:1/-1;}
+    }
+    :is(.document-header-section,form > .te-grid) .field,
+    &:is(#billing-edit-dialog,#quotation-delivery-form) form > label,
+    &#tax-create-dialog .form-content:not(:has(.qe-grid)) > label.field {
+      min-width:0;margin:0 !important;gap:4px !important;
+      &:is(label):not([hidden]) {display:block;}
+      & > :is(span,label) {
+        display:block;margin:0 0 3px !important;font-size:13px !important;font-weight:500;
+        color:#36576c;line-height:1.45;
+      }
+      & :is(input:not([type=hidden],[type=checkbox],[type=radio]),select,textarea) {
+        width:100%;min-width:0;max-width:100%;box-sizing:border-box;margin:0;
+        height:36px;min-height:36px;padding:5px 10px !important;font:inherit;
+        font-size:14px !important;line-height:1.4;border:1px solid #c3d6e0 !important;
+        border-radius:6px;background-color:#fff;color:#19394d;
+        &:focus {outline:2px solid #087ea4;outline-offset:1px;}
+        &:is(textarea) {min-height:56px;height:60px;resize:vertical;}
+      }
+    }
+    label:has(> :is([name=documentNumber],[name=manualDocumentNumber])) {
+      & > small {display:block;margin:4px 0 0;font-size:12px;color:#536b7a;line-height:1.4;}
+      &:not(:focus-within) > small {
+        position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);
+      }
+    }
+    &:is(#delivery-form,#quotation-delivery-form) button[data-copy] {
+      grid-column:1/-1;justify-self:start;align-self:center;margin:0;font-size:13px;padding:6px 10px;
+    }
+    &#billing-create-dialog .document-header-section label:has([name=manualDocumentNumber]) {grid-column:1/-1;}
+    &#tax-create-dialog .form-content:not(:has(.qe-grid)) > label.field {margin:8px 0 !important;}
+    @container entry (min-width:1000px) {
+      :is(.document-header-section > .qe-grid,form > .te-grid) > .field {
+        grid-column:span 3;
+        &:has([name=customerId]) {grid-column:span 5;}
+        &:has(input[type=date],[name=validityMonths]) {grid-column:span 2;}
+        &:has([name=deliveryTerms],[name=customerOfficeType]) {grid-column:span 6;}
+      }
+      &:is(#modal,#tax-create-dialog) .qe-grid:not(:has([name=deliveryTerms])) > .field:has([name=customerId]) {grid-column:span 4;}
+      &#tax-create-dialog .document-header-section > .qe-grid > .field:has([name=dueDate]) {grid-column:span 3;}
+      &#delivery-form .document-header-section {
+        & > label:has([name=manualDocumentNumber],[name=date]) {grid-column:span 3;}
+        & > label:has([name=shipping]) {grid-column:span 9;}
+        & > button[data-copy] {grid-column:span 3;align-self:end;}
+      }
+    }
+    @container entry (min-width:680px) and (max-width:999px) {
+      &#delivery-form .document-header-section > label:has([name=date]) {grid-column:span 4;}
+      &#delivery-form .document-header-section > label:has([name=shipping]) {grid-column:span 8;}
+    }
+    @container entry (max-width:679px) {
+      :is(.document-header-section,form > .te-grid,.document-items-section) {padding:10px;}
+      :is(.document-header-section > .qe-grid,form > .te-grid,.document-header-section) > .field,
+      &:is(#billing-edit-dialog,#quotation-delivery-form) form > label {
+        grid-column:1/-1;
+        & :is(input:not([type=hidden],[type=checkbox],[type=radio]),select) {
+          height:40px;font-size:16px !important;padding-inline:7px !important;
+        }
+      }
+    }
+    @container entry (min-width:390px) and (max-width:679px) {
+      :is(.document-header-section > .qe-grid,form > .te-grid):has([name=issueDate]):has([name=validUntil],[name=dueDate]) > .field:has(input[type=date]),
+      &#billing-edit-dialog form > label:has([name=issue],[name=due]),
+      &#billing-create-dialog .document-header-section > label:has([name=date],[name=credit]) {grid-column:span 6;}
+    }
+  }
+}
+
