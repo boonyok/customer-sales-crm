@@ -88,9 +88,18 @@
     const exact=exactSku&&window.ReturnAirCode.parse(query)?String(query).trim():null;
     return {p_org:org,p_words:exact?[]:words.map(like),p_category:category==='all'?null:like(category),p_groups:groups,p_cursor:cursor,p_limit:Math.min(101,Math.max(2,Number(limit)||101)),p_exact_sku:exact,p_dimension_sku_pattern:dimensionPattern};
   }
-// Exact catalog SKUs for a Square Ceiling Diffuser size; no records are created.
+// Look up sized products by SKU before falling back to paged search.
 const squareCeilingCodes=options=>{
   const f=options.filters||{};
+  // Linear Bar dimensions are encoded directly in cm. Rounding to inches
+  // can merge adjacent sizes and miss valid products beyond the first pages.
+  if(options.category==='Linear Bar'&&f.width&&f.length&&['cm','mm'].includes(f.unit)){
+    const scale=f.unit==='mm'?10:1;
+    const w=Number(f.width)/scale,l=Number(f.length)/scale;
+    if(![w,l].every(n=>Number.isSafeInteger(n)&&n>0))return [];
+    const colors={aluminium:[''],white:['W'],black:['BK']}[f.color]||['','W','BK'];
+    return colors.map(suffix=>'B'+w+'C'+l+suffix);
+  }
   if(options.category==='Linear Slot'&&f.width){
     const raw=Number(f.width);if(!Number.isFinite(raw)||raw<=0)return [];
     const cm=Math.max(20,f.unit==='mm'?raw/10:f.unit==='cm'?raw:raw*2.5);
@@ -125,13 +134,15 @@ const squareCeilingCodes=options=>{
     return {
       clear(){epoch++;cache.clear();pending.clear();},
       async search(options={}) {
-        const org=c.currentOrg(),version=epoch,payload=rpcFilters(org,options),key=JSON.stringify(payload)+'|'+(options.offset??0);
+        const org=c.currentOrg(),version=epoch,payload=rpcFilters(org,options);
+        const codes=squareCeilingCodes(options);
+        const key=JSON.stringify([payload,codes,options.offset??0]);
         const saved=cache.get(key);if(saved&&Date.now()-saved.time<30000)return saved.value;
         if(pending.has(key))return pending.get(key);
         const task=(async()=>{
           // The read-only RPC checks the same organization/view permission once,
           // then selects <=101 matching rows and only their latest prices.
-          const codes=squareCeilingCodes(options);
+
           const raw=codes?(await Promise.all(codes.map(code=>c.request('/rest/v1/rpc/crm_lookup_product_codes',{method:'POST',body:JSON.stringify({p_org:org,p_query:code})})))).flat().filter(v=>codes.some(code=>code.toUpperCase()===String(v.sku).trim().toUpperCase())):
             await c.request('/rest/v1/rpc/crm_search_product_page_v2',{method:'POST',body:JSON.stringify(payload)});
           if(org!==c.currentOrg()||version!==epoch)throw Error('ข้อมูลเปลี่ยน กรุณาค้นหาอีกครั้ง');

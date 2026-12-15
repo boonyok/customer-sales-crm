@@ -82,7 +82,10 @@
         }
         if(!more||resultRows.length>=target)break;
       }
-      status.textContent=resultRows.length?`แสดง ${resultRows.length.toLocaleString('th-TH')} รายการ${more?' • ยังมีรายการเพิ่มเติม':''}`:(more?'ยังไม่พบในชุดนี้ • กดค้นหาต่อเพื่อดูรายการเพิ่มเติม':'ไม่พบสินค้าตามเงื่อนไข');
+      const hasSize=Boolean(searchFilters.width||searchFilters.length);
+      const emptyMessage=hasSize?'ไม่พบสินค้า กรุณาสอบถามราคาเพิ่มเติมกับฝ่ายขาย'
+        :more?'ยังไม่พบในชุดนี้ • กดค้นหาต่อเพื่อดูรายการเพิ่มเติม':'ไม่พบสินค้าตามเงื่อนไข';
+      status.textContent=resultRows.length?`แสดง ${resultRows.length.toLocaleString('th-TH')} รายการ${more?' • ยังมีรายการเพิ่มเติม':''}`:emptyMessage;
       results.innerHTML=resultRows.map(p=>`<article class="price-result"><small>${escape(p.sku)}</small><h3>${escape(p.name)}</h3><p>${escape(p.size)}</p><strong>฿ ${Number(p.price).toLocaleString('th-TH',{minimumFractionDigits:0,maximumFractionDigits:2})}</strong><small>ราคาก่อน VAT และก่อนหักส่วนลด / ${escape(p.unit||'ชิ้น')}</small></article>`).join('');
       if(more){const button=document.createElement('button');button.type='button';button.className='ghost';button.dataset.priceMore='';button.textContent='ค้นหาต่อ / แสดงเพิ่ม';button.onclick=()=>search(true);results.append(button);}
     }catch(error){if(run===generation){status.textContent='ค้นหาไม่สำเร็จ: '+error.message;const button=document.createElement('button');button.type='button';button.className='ghost';button.textContent='ลองค้นหาอีกครั้ง';button.onclick=()=>search();results.append(button);}}
