@@ -56,8 +56,15 @@
       slotStyle.hidden=!isSlot;slotStyle.querySelectorAll('input').forEach(input=>{input.disabled=!isSlot;if(!isSlot)input.checked=false;});
       const isReturn=button.dataset.category==='Return Air';
       const isVolume=button.dataset.category==='Volume Damper';
-      advanced.querySelectorAll('.price-choice-filter').forEach(field=>{const hidden=isVolume||(isSlot&&Boolean(field.querySelector('[name="damper"]')))||(['Square Ceiling','Linear Bar','Supply Air','Round Ceiling','Linear Slot'].includes(button.dataset.category)&&Boolean(field.querySelector('[name="screen"]')));field.hidden=hidden;field.querySelectorAll('input').forEach(input=>{input.disabled=hidden;if(hidden)input.checked=false;});});
-      equipment.hidden=isVolume||isSlot;
+      const hideEquipment=isVolume||isSlot||button.dataset.category==='Linear Bar';
+      const hideScreen=hideEquipment||['Square Ceiling','Supply Air','Round Ceiling'].includes(button.dataset.category);
+      advanced.querySelectorAll('.price-choice-filter').forEach(field=>{
+        const name=field.querySelector('input')?.name;
+        const hidden=isVolume||(name==='damper'&&hideEquipment)||(name==='screen'&&hideScreen);
+        field.hidden=hidden;
+        field.querySelectorAll('input').forEach(input=>{input.disabled=hidden;if(hidden)input.checked=false;});
+      });
+      equipment.hidden=hideEquipment;
       returnStyle.hidden=!isReturn;
       if(!isReturn)returnStyle.querySelectorAll('input').forEach(input=>input.checked=false);
     },true);
