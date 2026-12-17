@@ -46,6 +46,7 @@
       if(f[key]==='yes'&&(!yes.test(text)||no.test(text)))return false;
       if(f[key]==='no'&&!no.test(text))return false;
     }
+    if(category==='Linear Bar'&&f.width&&f.length)return window.ProductCatalog.linearBarCodes(f).includes(sku);
     if(category==='Linear Slot'&&f.width){
       const raw=Number(f.width);if(!Number.isFinite(raw)||raw<=0)return false;
       const cm=Math.max(20,f.unit==='mm'?raw/10:f.unit==='cm'?raw:raw*2.5);

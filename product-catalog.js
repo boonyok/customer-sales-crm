@@ -93,18 +93,19 @@
     const skuPattern=codeOnly?'%'+term.replace(/_/g,'\\_')+'%':dimensionPattern;
     return {p_org:org,p_words:exact||codeOnly?[]:words.map(like),p_category:category==='all'?null:like(category),p_groups:groups,p_cursor:cursor,p_limit:Math.min(101,Math.max(2,Number(limit)||101)),p_exact_sku:exact,p_dimension_sku_pattern:skuPattern};
   }
-// Look up sized products by SKU before falling back to paged search.
-const squareCeilingCodes=options=>{
-  const f=options.filters||{};
-  // Linear Bar dimensions are encoded directly in cm. Rounding to inches
-  // can merge adjacent sizes and miss valid products beyond the first pages.
-  if(options.category==='Linear Bar'&&f.width&&f.length&&['cm','mm'].includes(f.unit)){
-    const scale=f.unit==='mm'?10:1;
-    const w=Number(f.width)/scale,l=Number(f.length)/scale;
+  // Linear Bar SKUs use whole centimetres and the shop's 25 mm pricing inch.
+  // Use the same exact conversion for lookup and display, without rounding.
+  function linearBarCodes(f){
+    const cm=value=>f.unit==='mm'?Number(value)/10:f.unit==='cm'?Number(value):Number(value)*2.5;
+    const w=cm(f.width),l=cm(f.length);
     if(![w,l].every(n=>Number.isSafeInteger(n)&&n>0))return [];
     const colors={aluminium:[''],white:['W'],black:['BK']}[f.color]||['','W','BK'];
     return colors.map(suffix=>'B'+w+'C'+l+suffix);
   }
+// Look up sized products by SKU before falling back to paged search.
+const squareCeilingCodes=options=>{
+  const f=options.filters||{};
+  if(options.category==='Linear Bar'&&f.width&&f.length)return linearBarCodes(f);
   if(options.category==='Linear Slot'&&f.width){
     const raw=Number(f.width);if(!Number.isFinite(raw)||raw<=0)return [];
     const cm=Math.max(20,f.unit==='mm'?raw/10:f.unit==='cm'?raw:raw*2.5);
@@ -182,7 +183,7 @@ const squareCeilingCodes=options=>{
     }catch(error){if(run!==generation)return;more=false;context.notice('โหลดสินค้าไม่สำเร็จ: '+error.message+' • กด Enter เพื่อลองอีกครั้ง');}
     finally{if(run===generation){busy=false;paint();}}
   }
-  window.ProductCatalog={build,rpcFilters,create};
+  window.ProductCatalog={build,rpcFilters,create,linearBarCodes};
   window.ProductCatalogUI={get active(){return Boolean(service);},paint,load,
     configure(c){context=c;if(!service)service=create(c);if(boundOrg!==c.currentOrg()){boundOrg=c.currentOrg();generation++;service.clear();current=[];offset=0;more=false;c.setRows([]);}prev.onclick=()=>{offset=Math.max(0,offset-100);load();};next.onclick=()=>{offset+=100;load();};input.oninput=()=>{generation++;clearTimeout(timer);busy=true;more=false;current=[];c.setRows([]);status.textContent='กำลังค้นหาสินค้า…';paint();timer=setTimeout(()=>load(true),250);};input.onkeydown=event=>{if(event.key==='Enter'){event.preventDefault();load(true);}};return service;}
   };
