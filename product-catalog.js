@@ -53,11 +53,31 @@
     p.set('order','id.asc');p.set('limit',String(limit));if(cursor)p.set('id','gt.'+cursor);
     return '/rest/v1/product_variants?'+p.toString();
   }
+  // OBV uses separate inch and centimetre SKUs. Keep fractional cm exact.
+  function obvPattern(f){
+    const term=String(f.query||'').trim().toUpperCase();
+    if(!f.width&&!f.length&&/^OBV\d+(?:\.\d+)?[IC]\d+(?:\.\d+)?$/.test(term))return term;
+    const dim=value=>{
+      if(!value)return '%';
+      const n=Number(value);
+      if(!Number.isFinite(n)||n<=0)throw Error('ขนาดต้องมากกว่า 0');
+      return String(f.unit==='mm'?n/10:n);
+    };
+    const unit=f.unit==='cm'||f.unit==='mm'?'C':'I';
+    return 'OBV'+dim(f.width)+unit+dim(f.length);
+  }
   function rpcFilters(org,{query='',category='all',filters={},cursor=null,limit=101,exactSku=false}={}) {
     if(category==='Volume Damper')filters={...filters,color:'',damper:'',screen:'',returnStyle:''};
     const words=String(query).replace(/(\d)\s*[x×✕]\s*(?=\d)/gi,'$1x').trim().split(/\s+/).filter(Boolean);
     if(words.length>12||String(query).length>200)throw Error('คำค้นยาวเกินไป กรุณาใช้ไม่เกิน 12 คำ');
     const like=v=>'%'+String(v).replace(/[\\%_]/g,'\\$&').replace(/(\d)\s*[x×✕]\s*(?=\d)/gi,'$1%')+'%';
+    if(category==='OBV'){
+      const pattern=obvPattern({...filters,query});
+      const exact=!pattern.includes('%');
+      return {p_org:org,p_words:exact?[]:words.map(like),p_category:null,p_groups:[],p_cursor:cursor,
+        p_limit:Math.min(101,Math.max(2,Number(limit)||101)),p_exact_sku:exact?pattern:null,
+        p_dimension_sku_pattern:exact?null:pattern};
+    }
     const groups=[];
     const add=(values,negative=false,label_only=false)=>groups.push({patterns:values.map(like),negative,label_only});
     const addSku=(patterns,negative=false)=>groups.push({patterns,negative,sku_only:true});
@@ -183,7 +203,7 @@ const squareCeilingCodes=options=>{
     }catch(error){if(run!==generation)return;more=false;context.notice('โหลดสินค้าไม่สำเร็จ: '+error.message+' • กด Enter เพื่อลองอีกครั้ง');}
     finally{if(run===generation){busy=false;paint();}}
   }
-  window.ProductCatalog={build,rpcFilters,create,linearBarCodes};
+  window.ProductCatalog={build,rpcFilters,create,linearBarCodes,obvPattern};
   window.ProductCatalogUI={get active(){return Boolean(service);},paint,load,
     configure(c){context=c;if(!service)service=create(c);if(boundOrg!==c.currentOrg()){boundOrg=c.currentOrg();generation++;service.clear();current=[];offset=0;more=false;c.setRows([]);}prev.onclick=()=>{offset=Math.max(0,offset-100);load();};next.onclick=()=>{offset+=100;load();};input.oninput=()=>{generation++;clearTimeout(timer);busy=true;more=false;current=[];c.setRows([]);status.textContent='กำลังค้นหาสินค้า…';paint();timer=setTimeout(()=>load(true),250);};input.onkeydown=event=>{if(event.key==='Enter'){event.preventDefault();load(true);}};return service;}
   };

@@ -55,7 +55,7 @@
       if(isSlot)secondSize.value='';
       slotStyle.hidden=!isSlot;slotStyle.querySelectorAll('input').forEach(input=>{input.disabled=!isSlot;if(!isSlot)input.checked=false;});
       const isReturn=button.dataset.category==='Return Air';
-      const isVolume=button.dataset.category==='Volume Damper';
+      const isVolume=['Volume Damper','OBV'].includes(button.dataset.category);
       const hideEquipment=isVolume||isSlot||button.dataset.category==='Linear Bar';
       const hideScreen=hideEquipment||['Square Ceiling','Supply Air','Round Ceiling'].includes(button.dataset.category);
       advanced.querySelectorAll('.price-choice-filter').forEach(field=>{

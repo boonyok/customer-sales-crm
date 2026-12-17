@@ -1,5 +1,5 @@
 (() => {
-  const categories = [['Return Air','Return Air Grille'],['Exhaust Air','Exhaust Air Grille'],['Fresh Air','Fresh Air Grille'],['Supply Air','Supply Air Register'],['Square Ceiling','Square Ceiling Diffuser'],['Round Ceiling','Round Ceiling Diffuser'],['Linear Slot','Linear Slot Diffuser'],['Linear Bar','Linear Bar Grille'],['Volume Damper','Volume Damper']];
+  const categories = [['Return Air','Return Air Grille'],['Exhaust Air','Exhaust Air Grille'],['Fresh Air','Fresh Air Grille'],['Supply Air','Supply Air Register'],['Square Ceiling','Square Ceiling Diffuser'],['Round Ceiling','Round Ceiling Diffuser'],['Linear Slot','Linear Slot Diffuser'],['Linear Bar','Linear Bar Grille'],['Volume Damper','Volume Damper'],['OBV','Opposed Blade Volume Damper']];
   const escape = value => String(value ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const page = document.getElementById('products');
   const data = document.createElement('section'); data.id='product-data';data.className='page document-workspace data-workspace';
@@ -22,6 +22,14 @@
     const normalize=value=>String(value??'').toLowerCase().replace(/[×✕]/g,'x').replace(/\s*x\s*/g,'x');
     const text=normalize([p.sku,p.name,p.size].join(' '));
     if(f.query&&!normalize(f.query).trim().split(/\s+/).every(word=>text.includes(word)))return false;
+    if(category==='OBV'){
+      const code=String(p.sku).trim().toUpperCase();
+      if(!/^OBV\d+(?:\.\d+)?[IC]\d+(?:\.\d+)?$/.test(code))return false;
+      const pattern=window.ProductCatalog.obvPattern(f);
+      if(!pattern.includes('%'))return code===pattern;
+      const [prefix,tail]=pattern.split('%');
+      return code.startsWith(prefix)&&(pattern.endsWith('%')?code.includes(tail):code.endsWith(tail));
+    }
     if(window.ReturnAirCode.parse(f.query)&&normalize(p.sku).trim()!==normalize(f.query).trim())return false;
     const linearSlot=String(p.sku).trim().match(/^L([1-6])-\d+C(?:W|BK|T)?$/i);
     if(category==='Linear Slot'&&f.slot&&linearSlot?.[1]!==String(f.slot))return false;
