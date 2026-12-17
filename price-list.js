@@ -86,7 +86,12 @@
         if(run!==generation)return;
         const start=nextOffset;nextOffset=result.next;nextCursor=result.nextCursor;more=result.more;
         for(let i=0;i<result.rows.length;i++){
-          if(match(result.rows[i],searchFilters,searchCategory))resultRows.push(result.rows[i]);
+          const row=result.rows[i];
+          if(match(row,searchFilters,searchCategory)){
+            // Legacy OBV inch labels list the two sides in reverse SKU order.
+            const obv=String(row.sku).match(/^OBV(\d+)I(\d+)$/i);
+            resultRows.push(obv?{...row,size:obv[1]+'" x '+obv[2]+'"'}:row);
+          }
           if(resultRows.length>=target){nextOffset=start+i+1;nextCursor=result.rows[i].id;more=result.more||i<result.rows.length-1;break;}
         }
         if(!more||resultRows.length>=target)break;
