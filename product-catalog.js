@@ -86,7 +86,12 @@
       if(!dimensionPattern)add([String(n),String(n*25),String(n*2.5),'cm','ซม'],false,true);
     }
     const exact=exactSku&&window.ReturnAirCode.parse(query)?String(query).trim():null;
-    return {p_org:org,p_words:exact?[]:words.map(like),p_category:category==='all'?null:like(category),p_groups:groups,p_cursor:cursor,p_limit:Math.min(101,Math.max(2,Number(limit)||101)),p_exact_sku:exact,p_dimension_sku_pattern:dimensionPattern};
+    // The RPC applies this pattern directly to the indexed SKU column. Keep
+    // substring matches and cursor paging for partial codes in both views.
+    const term=String(query).trim();
+    const codeOnly=!exact&&!dimensionPattern&&/^[a-z](?=[a-z0-9_.-]*\d)[a-z0-9_.-]{1,99}$/i.test(term);
+    const skuPattern=codeOnly?'%'+term.replace(/_/g,'\\_')+'%':dimensionPattern;
+    return {p_org:org,p_words:exact||codeOnly?[]:words.map(like),p_category:category==='all'?null:like(category),p_groups:groups,p_cursor:cursor,p_limit:Math.min(101,Math.max(2,Number(limit)||101)),p_exact_sku:exact,p_dimension_sku_pattern:skuPattern};
   }
 // Look up sized products by SKU before falling back to paged search.
 const squareCeilingCodes=options=>{
@@ -103,7 +108,7 @@ const squareCeilingCodes=options=>{
   if(options.category==='Linear Slot'&&f.width){
     const raw=Number(f.width);if(!Number.isFinite(raw)||raw<=0)return [];
     const cm=Math.max(20,f.unit==='mm'?raw/10:f.unit==='cm'?raw:raw*2.5);
-    if(!Number.isInteger(cm)||cm<20||cm>600)return [];
+    if(!Number.isInteger(cm)||cm<20||cm>2000)return [];
     const slots=/^[1-6]$/.test(String(f.slot||''))?[Number(f.slot)]:[1,2,3,4,5,6];
     const colors={aluminium:[''],white:['W'],black:['BK']}[f.color]||['','W','BK'];
     return slots.flatMap(slot=>colors.map(color=>'L'+slot+'-'+cm+'C'+color));
