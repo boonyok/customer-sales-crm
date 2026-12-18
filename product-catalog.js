@@ -106,7 +106,7 @@
     }
     const ownFamilies=['Return Air','Exhaust Air','Fresh Air','Square Ceiling','Supply Air'].includes(category)||Boolean(filters.returnStyle);
     if(ownFamilies){
-      const damperCodes={'Return Air':['RD%','RUD%','RUUD%','RTD%','RHD%','RRD%'],'Exhaust Air':['ED%'],'Fresh Air':['FLD%','FSD%','FZSD%'],'Square Ceiling':['QD%'],'Supply Air':['SD%']}[category]||['RD%','RUD%','RUUD%','RTD%','RHD%','RRD%'];
+      const damperCodes={'Return Air':['RD%','RUD%','RUUD%','RTD%','RHD%','RRD%'],'Exhaust Air':['ED%'],'Fresh Air':['FZD%','FLD%','FSD%','FZSD%'],'Square Ceiling':['QD%'],'Supply Air':['SD%']}[category]||['RD%','RUD%','RUUD%','RTD%','RHD%','RRD%'];
       if(filters.damper)addSku(damperCodes,filters.damper==='no');
       if(filters.screen)addSku(['%Ins%'],filters.screen==='no');
     }
@@ -162,8 +162,6 @@ const squareCeilingCodes=options=>{
     const screens=f.screen==='yes'?['Ins']:f.screen==='no'?['']:['','Ins'];
     const colors={aluminium:[''],white:['W'],black:['BK']}[f.color]||['','W','BK'];
     const codes=styles.flatMap(style=>{
-      // The fixed Z catalogue contains only plain aluminium without accessories.
-      if(style==='FZ')return dampers.includes('')&&screens.includes('')&&colors.includes('')?['FZ'+w+'I'+l]:[];
       return dampers.flatMap(damper=>screens.flatMap(screen=>colors.map(color=>style+damper+screen+w+'I'+l+color)));
     });
     return codes.length<=25?codes:null;
