@@ -40,6 +40,12 @@
     if(category==='Volume Damper')f={...f,color:'',damper:'',screen:''};
     if(category!=='all'&&category!=='Square Ceiling'&&!String(p.name).toLowerCase().includes(category.toLowerCase()))return false;
     const returnCode=window.ReturnAirCode.parse(p.sku);
+    const freshCode=category==='Fresh Air'&&String(p.sku).trim().toUpperCase().replace(/^FZS/,'FS').match(/^(FL|FS|FZ)(D)?(INS)?\d+(?:\.\d+)?[IC]\d+(?:\.\d+)?(?:W|BK)?$/);
+    if(category==='Fresh Air'&&f.freshStyle&&freshCode?.[1]!==f.freshStyle)return false;
+    if(freshCode){
+      if(f.damper&&(f.damper==='yes')!==Boolean(freshCode[2]))return false;
+      if(f.screen&&(f.screen==='yes')!==Boolean(freshCode[3]))return false;
+    }
     const equipment=window.ReturnAirCode.matchesEquipment(p,f);
     if(equipment===false)return false;
     if(f.returnStyle&&!returnCode)return false;
@@ -51,7 +57,7 @@
       if(f.damper&&(f.damper==='yes')!==/^QD\d/i.test(sku))return false;
       if(f.screen&&(f.screen==='yes')!==(/ins/i.test(sku)||/w\/ins|ติดมุ้ง|มีมุ้ง/.test(text)))return false;
     }
-    for(const [key,yes,no] of ((returnCode||squareCode)?[]:[['damper',/with damper|w\/vd|มีตัวปรับลม/,/without damper|no damper|ไม่มีตัวปรับลม/],['screen',/with (?:insect )?screen|w\/ins|ติดมุ้ง|มีมุ้ง/,/without (?:insect )?screen|no screen|ไม่มีมุ้ง/]])){
+    for(const [key,yes,no] of ((returnCode||freshCode||squareCode)?[]:[['damper',/with damper|w\/vd|มีตัวปรับลม/,/without damper|no damper|ไม่มีตัวปรับลม/],['screen',/with (?:insect )?screen|w\/ins|ติดมุ้ง|มีมุ้ง/,/without (?:insect )?screen|no screen|ไม่มีมุ้ง/]])){
       if(f[key]==='yes'&&(!yes.test(text)||no.test(text)))return false;
       if(f[key]==='no'&&!no.test(text))return false;
     }

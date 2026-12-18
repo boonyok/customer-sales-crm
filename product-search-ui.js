@@ -15,6 +15,16 @@
   const returnChoices=[['R','เปิดห้อย'],['RT','เปิดห้อย ปีกเรียบ'],['RH','ติดบานพับ'],['RR','ถอดหลุด'],['RU','วางแทนฝ้า T-Bar'],['RUU','วางแทนฝ้า T-Bar เปิด-ปิดได้']];
   returnStyle.innerHTML='<span class="price-choice-heading">รูปแบบสินค้า</span><div class="price-return-options">'+returnChoices.map(([value,label])=>`<label class="price-return-option"><input type="radio" name="returnStyle" value="${value}"><span>${label}</span></label>`).join('')+'</div>';
   advanced.querySelector('.price-fields').prepend(returnStyle);
+  const freshStyle=document.createElement('div');
+  freshStyle.className='field price-return-style price-fresh-style';
+  freshStyle.hidden=true;
+  freshStyle.setAttribute('role','group');
+  freshStyle.setAttribute('aria-label','รูปแบบใบ');
+  const bladeChoices=[['FZ','ใบ Z เฉียง 45°'],['FL','ปรับขึ้น-ลง'],['FS','ปรับซ้าย-ขวา']];
+  freshStyle.innerHTML='<span class="price-choice-heading">รูปแบบใบ</span><div class="price-return-options">'+
+    bladeChoices.map(([value,label])=>`<label class="price-return-option"><input type="radio" name="freshStyle" value="${value}" disabled><span>${label}</span></label>`).join('')+'</div>';
+  advanced.querySelector('.price-fields').prepend(freshStyle);
+  freshStyle.addEventListener('change',()=>page.querySelector('#price-search-form').requestSubmit());
   const slotStyle=document.createElement('div');slotStyle.className='field price-return-style price-slot-style';slotStyle.hidden=true;slotStyle.setAttribute('role','group');slotStyle.setAttribute('aria-label','จำนวน Slot');
   slotStyle.innerHTML='<span class="price-choice-heading">จำนวน Slot</span><div class="price-return-options">'+[1,2,3,4,5,6].map(value=>'<label class="price-return-option"><input type="radio" name="slot" value="'+value+'" disabled><span>'+value+' Slot</span></label>').join('')+'</div>';
   advanced.querySelector('.price-fields').prepend(slotStyle);
@@ -55,6 +65,12 @@
       if(isSlot)secondSize.value='';
       slotStyle.hidden=!isSlot;slotStyle.querySelectorAll('input').forEach(input=>{input.disabled=!isSlot;if(!isSlot)input.checked=false;});
       const isReturn=button.dataset.category==='Return Air';
+      const isFresh=button.dataset.category==='Fresh Air';
+      freshStyle.hidden=!isFresh;
+      freshStyle.querySelectorAll('input').forEach(input=>{
+        input.disabled=!isFresh;
+        if(!isFresh)input.checked=false;
+      });
       const isVolume=['Volume Damper','OBV'].includes(button.dataset.category);
       const hideEquipment=isVolume||isSlot||button.dataset.category==='Linear Bar';
       const hideScreen=hideEquipment||['Square Ceiling','Supply Air','Round Ceiling'].includes(button.dataset.category);
@@ -110,5 +126,6 @@
   style.textContent+='#products .price-equipment-row:has(>.field[hidden]){grid-template-columns:1fr}';
   style.textContent+='#products .price-slot-style .price-return-options{grid-template-columns:repeat(6,minmax(0,1fr))}#products .price-slot-style .price-return-option{justify-content:center;white-space:nowrap;padding:10px 6px}@media(max-width:1050px){#products .price-slot-style .price-return-options{grid-template-columns:repeat(3,minmax(0,1fr))}}@media(max-width:600px){#products .price-slot-style .price-return-options{grid-template-columns:repeat(2,minmax(0,1fr))}}';
   style.textContent+='#products .price-linear-slot .price-size-field:has(input[name="width"]){grid-column:span 2}@media(max-width:700px){#products .price-linear-slot .price-size-field:has(input[name="width"]){grid-column:auto}}';
+  style.textContent+='@media(max-width:600px){#products .price-fresh-style .price-return-options{grid-template-columns:1fr}}';
   document.head.append(style);
 })();

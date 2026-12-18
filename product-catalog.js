@@ -53,7 +53,7 @@
     p.set('order','id.asc');p.set('limit',String(limit));if(cursor)p.set('id','gt.'+cursor);
     return '/rest/v1/product_variants?'+p.toString();
   }
-  // OBV uses separate inch and centimetre SKUs. Keep fractional cm exact.
+  // Resolve all three pricing units to the original inch SKU, without rounding.
   function obvPattern(f){
     const term=String(f.query||'').trim().toUpperCase();
     if(!f.width&&!f.length&&/^OBV\d+(?:\.\d+)?[IC]\d+(?:\.\d+)?$/.test(term))return term;
@@ -61,10 +61,9 @@
       if(!value)return '%';
       const n=Number(value);
       if(!Number.isFinite(n)||n<=0)throw Error('ขนาดต้องมากกว่า 0');
-      return String(f.unit==='mm'?n/10:n);
+      return String(f.unit==='mm'?n/25:f.unit==='cm'?n/2.5:n);
     };
-    const unit=f.unit==='cm'||f.unit==='mm'?'C':'I';
-    return 'OBV'+dim(f.width)+unit+dim(f.length);
+    return 'OBV'+dim(f.width)+'I'+dim(f.length);
   }
   function rpcFilters(org,{query='',category='all',filters={},cursor=null,limit=101,exactSku=false}={}) {
     if(category==='Volume Damper')filters={...filters,color:'',damper:'',screen:'',returnStyle:''};
@@ -83,6 +82,10 @@
     const addSku=(patterns,negative=false)=>groups.push({patterns,negative,sku_only:true});
     if(category==='Square Ceiling')addSku(['Q%']);
     if(category==='Volume Damper')addSku(['VD%']);
+    if(category==='Fresh Air'&&['FZ','FL','FS'].includes(filters.freshStyle)){
+      addSku(filters.freshStyle==='FS'?['FS%','FZS%']:[filters.freshStyle+'%']);
+      if(filters.freshStyle==='FZ')addSku(['FZS%','FZL%'],true);
+    }
     if(category==='Linear Slot'&&/^[1-6]$/.test(String(filters.slot||'')))addSku(['L'+filters.slot+'-%']);
     const colors={white:['%W'],black:['%BK'],custom:['%T']};
     if(colors[filters.color])addSku(colors[filters.color]);
@@ -94,7 +97,7 @@
     }
     const ownFamilies=['Return Air','Exhaust Air','Fresh Air','Square Ceiling','Supply Air'].includes(category)||Boolean(filters.returnStyle);
     if(ownFamilies){
-      const damperCodes={'Return Air':['RD%','RUD%','RUUD%','RTD%','RHD%','RRD%'],'Exhaust Air':['ED%'],'Fresh Air':['FZLD%','FZSD%'],'Square Ceiling':['QD%'],'Supply Air':['SD%']}[category]||['RD%','RUD%','RUUD%','RTD%','RHD%','RRD%'];
+      const damperCodes={'Return Air':['RD%','RUD%','RUUD%','RTD%','RHD%','RRD%'],'Exhaust Air':['ED%'],'Fresh Air':['FLD%','FSD%','FZSD%'],'Square Ceiling':['QD%'],'Supply Air':['SD%']}[category]||['RD%','RUD%','RUUD%','RTD%','RHD%','RRD%'];
       if(filters.damper)addSku(damperCodes,filters.damper==='no');
       if(filters.screen)addSku(['%Ins%'],filters.screen==='no');
     }
@@ -139,14 +142,19 @@ const squareCeilingCodes=options=>{
   const w=inch(f.width),l=inch(f.length);
   if(!Number.isInteger(w)||!Number.isInteger(l)||w<=0||l<=0)return null;
   if(options.category==='Volume Damper')return ['VD','VDS'].map(root=>`${root}${w}I${l}`);
-  const grilleStyles={'Return Air':['R','RU','RUU','RT','RH','RR'],'Exhaust Air':['E'],'Fresh Air':['FZL','FZS']}[options.category];
+  const grilleStyles={'Return Air':['R','RU','RUU','RT','RH','RR'],'Exhaust Air':['E'],'Fresh Air':['FZ','FL','FS']}[options.category];
   if(grilleStyles){
-    const styles=options.category==='Return Air'&&f.returnStyle?grilleStyles.filter(style=>style===f.returnStyle):grilleStyles;
+    const selected=options.category==='Return Air'?f.returnStyle:options.category==='Fresh Air'?f.freshStyle:null;
+    const styles=selected?grilleStyles.filter(style=>style===selected):grilleStyles;
     const dampers=f.damper==='yes'?['D']:f.damper==='no'?['']:['','D'];
     const screens=f.screen==='yes'?['Ins']:f.screen==='no'?['']:['','Ins'];
     const colors={aluminium:[''],white:['W'],black:['BK']}[f.color]||['','W','BK'];
-    const codes=styles.flatMap(style=>dampers.flatMap(damper=>screens.flatMap(screen=>colors.map(color=>style+damper+screen+w+'I'+l+color))));
-    return codes.length<=24?codes:null;
+    const codes=styles.flatMap(style=>{
+      // The fixed Z catalogue contains only plain aluminium without accessories.
+      if(style==='FZ')return dampers.includes('')&&screens.includes('')&&colors.includes('')?['FZ'+w+'I'+l]:[];
+      return dampers.flatMap(damper=>screens.flatMap(screen=>colors.map(color=>style+damper+screen+w+'I'+l+color)));
+    });
+    return codes.length<=25?codes:null;
   }
   const supply=options.category==='Supply Air';
   const roots=f.damper==='yes'?[supply?'SD':'QD']:f.damper==='no'?[supply?'S':'Q']:supply?['S','SD']:['Q','QD'];
@@ -169,7 +177,9 @@ const squareCeilingCodes=options=>{
           // The read-only RPC checks the same organization/view permission once,
           // then selects <=101 matching rows and only their latest prices.
 
-          const raw=codes?(await Promise.all(codes.map(code=>c.request('/rest/v1/rpc/crm_lookup_product_codes',{method:'POST',body:JSON.stringify({p_org:org,p_query:code})})))).flat().filter(v=>codes.some(code=>code.toUpperCase()===String(v.sku).trim().toUpperCase())):
+          // During the staged rename keep legacy horizontal products searchable by style.
+          const lookupCodes=codes&&options.category==='Fresh Air'?codes.flatMap(code=>code.startsWith('FS')?[code,'FZ'+code.slice(1)]:[code]):codes;
+          const raw=lookupCodes?(await Promise.all(lookupCodes.map(code=>c.request('/rest/v1/rpc/crm_lookup_product_codes',{method:'POST',body:JSON.stringify({p_org:org,p_query:code})})))).flat().filter(v=>lookupCodes.some(code=>code.toUpperCase()===String(v.sku).trim().toUpperCase())):
             await c.request('/rest/v1/rpc/crm_search_product_page_v2',{method:'POST',body:JSON.stringify(payload)});
           if(org!==c.currentOrg()||version!==epoch)throw Error('ข้อมูลเปลี่ยน กรุณาค้นหาอีกครั้ง');
           if(!Array.isArray(raw))throw Error('โหลดสินค้าไม่สำเร็จ');
