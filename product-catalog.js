@@ -125,7 +125,7 @@
     const aliases=searchCodes(term);
     const fsLookup=category==='all'&&aliases.length===2;
     if(fsLookup)addSku(aliases.map(code=>code+'%'));
-    const skuPattern=!fsLookup&&codeOnly?'%'+term.replace(/_/g,'\\_')+'%':dimensionPattern;
+    const skuPattern=fsLookup?'F%'+aliases[0].slice(1)+'%':codeOnly?'%'+term.replace(/_/g,'\\_')+'%':dimensionPattern;
     return {p_org:org,p_words:exact||codeOnly||fsLookup?[]:words.map(like),p_category:category==='all'?null:like(category),p_groups:groups,p_cursor:cursor,p_limit:Math.min(101,Math.max(2,Number(limit)||101)),p_exact_sku:fsLookup?null:exact,p_dimension_sku_pattern:skuPattern};
   }
   // Linear Bar SKUs use whole centimetres and the shop's 25 mm pricing inch.
@@ -181,7 +181,9 @@ const squareCeilingCodes=options=>{
       clear(){epoch++;cache.clear();pending.clear();},
       async search(options={}) {
         const org=c.currentOrg(),version=epoch,payload=rpcFilters(org,options);
-        const codes=squareCeilingCodes(options);
+        const query=String(options.query||'').trim();
+        const exactFS=(!options.category||options.category==='all')&&/^FZ?SD?(?:Ins)?\d+(?:\.\d+)?[IC]\d+(?:\.\d+)?(?:W|BK)?$/i.test(query);
+        const codes=exactFS?searchCodes(query):squareCeilingCodes(options);
         const key=JSON.stringify([payload,codes,options.offset??0]);
         const saved=cache.get(key);if(saved&&Date.now()-saved.time<30000)return saved.value;
         if(pending.has(key))return pending.get(key);
