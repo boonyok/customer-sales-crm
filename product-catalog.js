@@ -2,6 +2,15 @@
 (() => {
   const escape = v => String(v ?? '').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const literal = v => '"' + String(v).replace(/\\/g,'\\\\').replace(/"/g,'\\"') + '"';
+  // Keep the stored IDs (and document snapshots) intact while the catalogue is renamed.
+  const displaySku=(sku,name)=>/^Fresh Air Grille\b/i.test(name||'')?
+    String(sku).replace(/^FZS(?=D?(?:Ins)?\d)/i,'FS'):sku;
+  function searchCodes(input){
+    const code=String(input).trim().toUpperCase();
+    if(!/^FZ?S[A-Z0-9.]*$/.test(code))return [code];
+    const suffix=code.replace(/^FZ?S/,'');
+    return ['FS'+suffix,'FZS'+suffix];
+  }
   const pattern = v => '*' + String(v).replace(/[\\%_*]/g,'\\$&').replace(/(\d)\s*[x×✕]\s*(?=\d)/gi,'$1*') + '*';
   function build(org, {query='',category='all',filters={},cursor=null,limit=101,firstField=null}={}) {
     const p = new URLSearchParams();
@@ -113,8 +122,11 @@
     // substring matches and cursor paging for partial codes in both views.
     const term=String(query).trim();
     const codeOnly=!exact&&!dimensionPattern&&/^[a-z](?=[a-z0-9_.-]*\d)[a-z0-9_.-]{1,99}$/i.test(term);
-    const skuPattern=codeOnly?'%'+term.replace(/_/g,'\\_')+'%':dimensionPattern;
-    return {p_org:org,p_words:exact||codeOnly?[]:words.map(like),p_category:category==='all'?null:like(category),p_groups:groups,p_cursor:cursor,p_limit:Math.min(101,Math.max(2,Number(limit)||101)),p_exact_sku:exact,p_dimension_sku_pattern:skuPattern};
+    const aliases=searchCodes(term);
+    const fsLookup=category==='all'&&aliases.length===2;
+    if(fsLookup)addSku(aliases.map(code=>code+'%'));
+    const skuPattern=!fsLookup&&codeOnly?'%'+term.replace(/_/g,'\\_')+'%':dimensionPattern;
+    return {p_org:org,p_words:exact||codeOnly||fsLookup?[]:words.map(like),p_category:category==='all'?null:like(category),p_groups:groups,p_cursor:cursor,p_limit:Math.min(101,Math.max(2,Number(limit)||101)),p_exact_sku:fsLookup?null:exact,p_dimension_sku_pattern:skuPattern};
   }
   // Linear Bar SKUs use whole centimetres and the shop's 25 mm pricing inch.
   // Use the same exact conversion for lookup and display, without rounding.
@@ -184,7 +196,7 @@ const squareCeilingCodes=options=>{
           if(org!==c.currentOrg()||version!==epoch)throw Error('ข้อมูลเปลี่ยน กรุณาค้นหาอีกครั้ง');
           if(!Array.isArray(raw))throw Error('โหลดสินค้าไม่สำเร็จ');
           const size=payload.p_limit-1,more=raw.length>size,page=raw.slice(0,size);
-          const rows=page.map(v=>({id:v.id,productId:v.product_id,sku:v.sku,name:v.name,unit:v.unit||'ชิ้น',size:v.label,price:Number(v.price??0).toFixed(2),status:v.product_is_active?'ใช้งาน':'ปิดใช้งาน',isActive:true}));
+          const rows=page.map(v=>({id:v.id,productId:v.product_id,sku:displaySku(v.sku,v.name),name:v.name,unit:v.unit||'ชิ้น',size:v.label,price:Number(v.price??0).toFixed(2),status:v.product_is_active?'ใช้งาน':'ปิดใช้งาน',isActive:true}));
           const value={rows,more,next:(options.offset??0)+size,nextCursor:rows.at(-1)?.id??options.cursor??null};
           cache.set(key,{time:Date.now(),value});if(cache.size>30)cache.delete(cache.keys().next().value);
           return value;
@@ -213,7 +225,7 @@ const squareCeilingCodes=options=>{
     }catch(error){if(run!==generation)return;more=false;context.notice('โหลดสินค้าไม่สำเร็จ: '+error.message+' • กด Enter เพื่อลองอีกครั้ง');}
     finally{if(run===generation){busy=false;paint();}}
   }
-  window.ProductCatalog={build,rpcFilters,create,linearBarCodes,obvPattern};
+  window.ProductCatalog={build,rpcFilters,create,linearBarCodes,obvPattern,displaySku,searchCodes};
   window.ProductCatalogUI={get active(){return Boolean(service);},paint,load,
     configure(c){context=c;if(!service)service=create(c);if(boundOrg!==c.currentOrg()){boundOrg=c.currentOrg();generation++;service.clear();current=[];offset=0;more=false;c.setRows([]);}prev.onclick=()=>{offset=Math.max(0,offset-100);load();};next.onclick=()=>{offset+=100;load();};input.oninput=()=>{generation++;clearTimeout(timer);busy=true;more=false;current=[];c.setRows([]);status.textContent='กำลังค้นหาสินค้า…';paint();timer=setTimeout(()=>load(true),250);};input.onkeydown=event=>{if(event.key==='Enter'){event.preventDefault();load(true);}};return service;}
   };

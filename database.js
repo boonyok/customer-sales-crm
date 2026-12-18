@@ -77,11 +77,13 @@
     if(!session||!targetOrg||orgId!==targetOrg)throw Error('องค์กรเปลี่ยน กรุณาเปิดเอกสารใหม่');
     if(!q)return [];
     if(q.length>100||!/^[A-Z0-9_-]+$/.test(q))throw Error('รหัสสินค้าใช้ตัวอักษรอังกฤษ ตัวเลข ขีดกลาง หรือขีดล่าง');
-    const rows=await request('/rest/v1/rpc/crm_lookup_product_codes',{method:'POST',body:JSON.stringify({p_org:targetOrg,p_query:q})});
+    const codes=window.ProductCatalog.searchCodes(q);
+    const pages=await Promise.all(codes.map(code=>request('/rest/v1/rpc/crm_lookup_product_codes',{method:'POST',body:JSON.stringify({p_org:targetOrg,p_query:code})})));
     if(orgId!==targetOrg)throw Error('องค์กรเปลี่ยน กรุณาเปิดเอกสารใหม่');
-    if(!Array.isArray(rows))throw Error('โหลดสินค้าไม่สำเร็จ');
+    if(!pages.every(Array.isArray))throw Error('โหลดสินค้าไม่สำเร็จ');
+    const rows=[...new Map(pages.flat().map(item=>[item.id,item])).values()];
     return rows.map(variant=>{
-      return {id:variant.id,productId:variant.product_id,sku:variant.sku,name:variant.name,unit:variant.unit||'ชิ้น',size:variant.label,price:Number(variant.price??0).toFixed(2),status:variant.product_is_active?'ใช้งาน':'ปิดใช้งาน',isActive:true};
+      return {id:variant.id,productId:variant.product_id,sku:window.ProductCatalog.displaySku(variant.sku,variant.name),name:variant.name,unit:variant.unit||'ชิ้น',size:variant.label,price:Number(variant.price??0).toFixed(2),status:variant.product_is_active?'ใช้งาน':'ปิดใช้งาน',isActive:true};
     });
   };
   let productTrash=[],productTrashOrg=null;
@@ -105,7 +107,7 @@
     const products=rows.map(variant=>{
       const product=variant.product;
       const price=(variant.variant_prices||[]).sort((a,b)=>String(b.starts_on).localeCompare(String(a.starts_on)))[0]?.price??0;
-      return {id:variant.id,productId:product.id,sku:variant.sku||product.code,name:product.name,unit:product.unit||'ชิ้น',size:variant.label,price:Number(price).toFixed(2),status:product.is_active?'ใช้งาน':'ปิดใช้งาน',isActive:variant.is_active};
+      return {id:variant.id,productId:product.id,sku:window.ProductCatalog.displaySku(variant.sku||product.code,product.name),name:product.name,unit:product.unit||'ชิ้น',size:variant.label,price:Number(price).toFixed(2),status:product.is_active?'ใช้งาน':'ปิดใช้งาน',isActive:variant.is_active};
     }).sort((a,b)=>compareSku(a.sku,b.sku));
     state.products=products.filter(product=>product.isActive);
     productTrash=products.filter(product=>!product.isActive);productTrashOrg=requestOrg;
