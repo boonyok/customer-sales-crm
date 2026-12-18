@@ -19,15 +19,15 @@ begin
     left join lateral (select vp.price from public.variant_prices vp where vp.variant_id=v.id order by vp.starts_on desc,vp.id desc limit 1) pr on true
     where p.organization_id=p_org and p.is_active and v.is_active
       and (p_cursor is null or v.id>p_cursor)
-      and v.sku ~* '^(RUU|RU|RT|RH|RR|R|E|FZL|FZS)D?[0-9]+(\.[0-9]+)?I[0-9]+(\.[0-9]+)?(BK|W|T)?$'
+      and v.sku ~* '^(RUU|RU|RT|RH|RR|R|E|FL|FS)D?[0-9]+(\.[0-9]+)?I[0-9]+(\.[0-9]+)?(BK|W|T)?$'
       and not exists(select 1 from public.product_variants iv join public.products ip on ip.id=iv.product_id
-        where ip.organization_id=p_org and upper(iv.sku)=upper(pg_catalog.regexp_replace(upper(v.sku),'^((RUU|RU|RT|RH|RR|R|E|FZL|FZS)D?)','\1Ins'))
+        where ip.organization_id=p_org and upper(iv.sku)=upper(pg_catalog.regexp_replace(upper(v.sku),'^((RUU|RU|RT|RH|RR|R|E|FL|FS)D?)','\1Ins'))
           and (coalesce((iv.specification->>'insect_screen_generated')='true',false)=false
             or exists(select 1 from public.variant_prices vp where vp.variant_id=iv.id)))
     order by v.id limit batch_size
   loop
     last_id:=b.id; scanned:=scanned+1;
-    target_sku:=pg_catalog.regexp_replace(upper(b.sku),'^((RUU|RU|RT|RH|RR|R|E|FZL|FZS)D?)','\1Ins');
+    target_sku:=pg_catalog.regexp_replace(upper(b.sku),'^((RUU|RU|RT|RH|RR|R|E|FL|FS)D?)','\1Ins');
     variant_id:=null; generated:=false;
     select v.id,coalesce((v.specification->>'insect_screen_generated')='true',false)
       into variant_id,generated from public.product_variants v join public.products p on p.id=v.product_id
@@ -40,7 +40,7 @@ begin
     if variant_id is null then
       parent_id:=null;
       insert into public.products(organization_id,code,name,unit,description)
-        values(p_org,target_sku,b.name||case when b.sku ~* '^(RUU|RU|RT|RH|RR|R|E|FZL|FZS)D[0-9]' then ' W/VD' else '' end||' W/Ins',b.unit,'Boonyok insect screen generated from '||b.sku)
+        values(p_org,target_sku,b.name||case when b.sku ~* '^(RUU|RU|RT|RH|RR|R|E|FL|FS)D[0-9]' then ' W/VD' else '' end||' W/Ins',b.unit,'Boonyok insect screen generated from '||b.sku)
         on conflict(organization_id,code) do nothing returning id into parent_id;
       if parent_id is null then
         select p.id into parent_id from public.products p where p.organization_id=p_org and p.code=target_sku
@@ -58,9 +58,9 @@ begin
   if scanned>0 then
   select exists(select 1 from public.product_variants v join public.products p on p.id=v.product_id
     where p.organization_id=p_org and p.is_active and v.is_active and (last_id is null or v.id>last_id)
-      and v.sku ~* '^(RUU|RU|RT|RH|RR|R|E|FZL|FZS)D?[0-9]+(\.[0-9]+)?I[0-9]+(\.[0-9]+)?(BK|W|T)?$'
+      and v.sku ~* '^(RUU|RU|RT|RH|RR|R|E|FL|FS)D?[0-9]+(\.[0-9]+)?I[0-9]+(\.[0-9]+)?(BK|W|T)?$'
       and not exists(select 1 from public.product_variants iv join public.products ip on ip.id=iv.product_id
-        where ip.organization_id=p_org and upper(iv.sku)=upper(pg_catalog.regexp_replace(upper(v.sku),'^((RUU|RU|RT|RH|RR|R|E|FZL|FZS)D?)','\1Ins'))
+        where ip.organization_id=p_org and upper(iv.sku)=upper(pg_catalog.regexp_replace(upper(v.sku),'^((RUU|RU|RT|RH|RR|R|E|FL|FS)D?)','\1Ins'))
           and (coalesce((iv.specification->>'insect_screen_generated')='true',false)=false
             or exists(select 1 from public.variant_prices vp where vp.variant_id=iv.id)))) into has_more;
   end if;
