@@ -10,18 +10,20 @@
   nav.innerHTML='<span>▱</span>Price List';
   const dataNav=document.createElement('button');dataNav.className='nav-link';dataNav.dataset.page='product-data';dataNav.innerHTML='<span>▤</span>ข้อมูลสินค้า';dataNav.onclick=()=>window.go('product-data');nav.after(dataNav);
   data.querySelector('.panel-title .ghost')?.remove();
-  page.innerHTML=`<div class="price-hero"><small>BOONYOK SUPPLY CO., LTD.</small><h2>Price List</h2><p>ค้นหารหัสสินค้า หรือเลือกประเภทและขนาดที่ต้องการ</p></div><article class="price-search"><h3>ค้นหาด้วยรหัส / ชื่อสินค้า</h3><form id="price-search-form"><label class="field"><span>รหัสหรือคำที่อยู่ในชื่อสินค้า</span><input name="query" placeholder="เช่น R48I24 หรือ Return Air"></label><div class="price-category-grid">${categories.map(([key,label],i)=>`<button type="button" class="price-category" data-category="${escape(key)}" aria-pressed="${i===0}"><span aria-hidden="true">▥</span>${label}</button>`).join('')}</div><details><summary>ค้นหาแบบระบุรายละเอียด</summary><div class="price-fields"><label class="field"><span>สี</span><select name="color"><option value="">ทั้งหมด</option><option value="aluminium">อลูมิเนียม</option><option value="white">ขาว</option><option value="black">ดำ</option></select></label><label class="field"><span>ตัวปรับลม (Damper)</span><select name="damper"><option value="">ทั้งหมด</option><option value="yes">มี</option><option value="no">ไม่มี</option></select></label><label class="field"><span>มุ้งกันแมลง</span><select name="screen"><option value="">ทั้งหมด</option><option value="yes">มี</option><option value="no">ไม่มี</option></select></label><label class="field"><span>หน่วยขนาด</span><select name="unit"><option value="inch">นิ้ว</option><option value="cm">cm</option><option value="mm">mm</option></select></label><label class="field"><span>ขนาดด้านที่ 1</span><input name="width" type="number" min="0" step="any" placeholder="เช่น 48"></label><label class="field"><span>ขนาดด้านที่ 2</span><input name="length" type="number" min="0" step="any" placeholder="เช่น 24"></label></div></details><div class="price-actions"><button class="primary" type="submit">⌕ ค้นหาราคา</button><button class="ghost" type="reset">ล้างตัวกรอง</button></div></form></article><section class="price-results" aria-label="ผลการค้นหาราคา"><h3>ผลการค้นหา</h3><p role="status" id="price-status">เลือกประเภทหรือกรอกคำค้นหา แล้วกดค้นหาราคา</p><div id="price-results"></div></section>`;
+  page.innerHTML=`<div class="price-hero"><small>BOONYOK SUPPLY CO., LTD.</small><h2>Price List</h2><p>เลือกประเภทสินค้าและระบุขนาดที่ต้องการ</p></div><article class="price-search"><aside class="price-notice" aria-label="ข้อมูลราคา">
+    <strong>ราคาที่แสดงเป็นราคาตั้งต้น (Price List) ก่อนหักส่วนลด</strong>
+    <p>ติดต่อฝ่ายขายเพื่อสอบถามรายละเอียด ยืนยันราคาสุทธิ หรือขอใบเสนอราคาก่อนสั่งซื้อ</p>
+  </aside><form id="price-search-form"><div class="price-category-grid">${categories.map(([key,label],i)=>`<button type="button" class="price-category" data-category="${escape(key)}" aria-pressed="${i===0}"><span aria-hidden="true">▥</span>${label}</button>`).join('')}</div><details><summary>ค้นหาแบบระบุรายละเอียด</summary><div class="price-fields"><label class="field"><span>สี</span><select name="color"><option value="">ทั้งหมด</option><option value="aluminium">อลูมิเนียม</option><option value="white">ขาว</option><option value="black">ดำ</option></select></label><label class="field"><span>ตัวปรับลม (Damper)</span><select name="damper"><option value="">ทั้งหมด</option><option value="yes">มี</option><option value="no">ไม่มี</option></select></label><label class="field"><span>มุ้งกันแมลง</span><select name="screen"><option value="">ทั้งหมด</option><option value="yes">มี</option><option value="no">ไม่มี</option></select></label><label class="field"><span>หน่วยขนาด</span><select name="unit"><option value="inch">นิ้ว</option><option value="cm">cm</option><option value="mm">mm</option></select></label><label class="field"><span>ขนาดด้านที่ 1</span><input name="width" type="number" min="0" step="any" placeholder="เช่น 48"></label><label class="field"><span>ขนาดด้านที่ 2</span><input name="length" type="number" min="0" step="any" placeholder="เช่น 24"></label></div></details><div class="price-actions"><button class="primary" type="submit">⌕ ค้นหาราคา</button><button class="ghost" type="reset">ล้างตัวกรอง</button></div></form></article><section class="price-results" aria-label="ผลการค้นหาราคา"><h3>ผลการค้นหา</h3><p role="status" id="price-status">เลือกประเภทสินค้าเพื่อดูราคา</p><div id="price-results"></div></section>`;
   let context,category='all',generation=0;
   const form=page.querySelector('form'),status=page.querySelector('#price-status'),results=page.querySelector('#price-results');
   function choose(key){category=key;page.querySelectorAll('[data-category]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.category===key)));if(key==='Volume Damper')form.querySelectorAll('[name=color],[name=damper],[name=screen]').forEach(input=>{input.checked=false;});}
   choose('all');
   page.querySelectorAll('[data-category]').forEach(b=>b.onclick=()=>{choose(b.dataset.category);search();});
-  form.onreset=()=>{generation++;choose('all');status.textContent='เลือกประเภทหรือกรอกคำค้นหา แล้วกดค้นหาราคา';results.replaceChildren();};
+  form.onreset=()=>{generation++;choose('all');status.textContent='เลือกประเภทสินค้าเพื่อดูราคา';results.replaceChildren();};
   form.onsubmit=e=>{e.preventDefault();search();};
   const match = (p,f,category) => {
     const normalize=value=>String(value??'').toLowerCase().replace(/[×✕]/g,'x').replace(/\s*x\s*/g,'x');
     const text=normalize([p.sku,p.name,p.size].join(' '));
-    if(f.query&&!normalize(f.query).trim().split(/\s+/).every(word=>text.includes(word)))return false;
     if(category==='OBV'){
       const code=String(p.sku).trim().toUpperCase();
       if(!/^OBV\d+(?:\.\d+)?[IC]\d+(?:\.\d+)?$/.test(code))return false;
@@ -30,7 +32,6 @@
       const [prefix,tail]=pattern.split('%');
       return code.startsWith(prefix)&&(pattern.endsWith('%')?code.includes(tail):code.endsWith(tail));
     }
-    if(window.ReturnAirCode.parse(f.query)&&normalize(p.sku).trim()!==normalize(f.query).trim())return false;
     const linearSlot=String(p.sku).trim().match(/^L([1-6])-\d+C(?:W|BK|T)?$/i);
     if(category==='Linear Slot'&&f.slot&&linearSlot?.[1]!==String(f.slot))return false;
     const squareCode=/^QD?\d/i.test(String(p.sku).trim());
@@ -82,7 +83,7 @@
       let more=false;const target=resultRows.length+100;
       // Bound each interaction to <=500 candidates. Never wait for the catalog.
       for(let page=0;page<5;page++){
-        const result=await context.search({query:searchFilters.query,category:searchCategory,filters:searchFilters,cursor:nextCursor,offset:nextOffset,exactSku:true});
+        const result=await context.search({category:searchCategory,filters:searchFilters,cursor:nextCursor,offset:nextOffset});
         if(run!==generation)return;
         const start=nextOffset;nextOffset=result.next;nextCursor=result.nextCursor;more=result.more;
         for(let i=0;i<result.rows.length;i++){
